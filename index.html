@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>ACAD Reserve</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+  </head>
+  <body>
+
+    <div id="stage">
+
+      <section id="screen-welcome" class="screen active">
+
+        <div class="welcome__glow"></div>
+        <div id="welcome-rings" class="welcome__rings"></div>
+
+        <div class="logo">
+          <span class="logo__icon"></span>
+          <span class="logo__text">ACAD Reserve</span>
+        </div>
+
+        <p class="welcome__eyebrow">UEP ACAD BUILDING CLASSROOM RESERVATION</p>
+
+        <h1 class="welcome__title">
+          Reserve a classroom<br>like you'd <span class="accent">reserve a seat.</span>
+        </h1>
+
+        <p class="welcome__text">
+          Pick your room on the circular ACAD floor map, set your class time,
+          and it's locked in for you — then released automatically when class ends.
+        </p>
+
+        <button class="btn btn--yellow welcome__start" data-goto="login">Get started&nbsp; →</button>
+
+        <div class="welcome__stats">
+          <div class="stat"><strong id="stat-floors">3</strong><span>Floors</span></div>
+          <div class="stat"><strong id="stat-rooms">59</strong><span>Classrooms</span></div>
+          <div class="stat"><strong>24/7</strong><span>Auto-release</span></div>
+        </div>
+
+        <div class="chip chip--yellow" id="chip-floors">3 floors · 59 classrooms</div>
+
+        <div class="chip chip--ticket">
+          <span class="chip__dot"></span>
+          <div>
+            <strong>Room 205 · Confirmed</strong>
+            <small>Locked until 11:30 AM</small>
+          </div>
+        </div>
+
+      </section>
+
+      <section id="screen-login" class="screen login">
+        <div class="login__left" data-include="login-left"></div>
+
+        <a class="login__back" href="#" data-goto="welcome">←&nbsp; Back to welcome</a>
+
+        <div class="pass">
+          <div class="pass__notch pass__notch--top"></div>
+          <div class="pass__notch pass__notch--bottom"></div>
+          <div class="pass__stub" data-include="login-stub"></div>
+
+          <div class="pass__main">
+            <span class="tag">FACULTY CHECK-IN</span>
+            <h2 class="pass__title">Welcome aboard, Professor</h2>
+            <p class="pass__text">
+              Enter your university email and we'll send a one-time PIN to your inbox.
+            </p>
+
+            <label class="field">
+              <span class="field__label">PROFESSOR EMAIL ADDRESS</span>
+              <input id="email-input" class="field__input" type="email"
+                     placeholder="prof.name@university.edu" autocomplete="email">
+            </label>
+            <p id="email-error" class="pass__error pass__error--email"></p>
+
+            <button id="send-pin" class="btn btn--yellow pass__button pass__button--email">Send me a PIN</button>
+            <p class="pass__note">Only registered faculty emails can board.</p>
+          </div>
+        </div>
+
+        <p class="login__hint">Need help? Contact the registrar's office.</p>
+      </section>
+
+      <section id="screen-pin" class="screen login">
+        <div class="login__left" data-include="login-left"></div>
+
+        <a class="login__back" href="#" data-goto="welcome">←&nbsp; Back to welcome</a>
+
+        <div class="pass">
+          <div class="pass__notch pass__notch--top"></div>
+          <div class="pass__notch pass__notch--bottom"></div>
+          <div class="pass__stub" data-include="login-stub"></div>
+
+          <div class="pass__main pass__main--pin">
+            <span class="tag">FACULTY CHECK-IN</span>
+            <h2 class="pass__title">Check your inbox</h2>
+            <p class="pass__text">
+              We sent a 6-digit PIN to <span id="pin-email">prof.name@university.edu</span>.
+              Enter it below to log in.
+            </p>
+
+            <div id="pin-boxes" class="pin-boxes">
+              <input class="pin-box" maxlength="1" inputmode="numeric" aria-label="PIN digit 1">
+              <input class="pin-box" maxlength="1" inputmode="numeric" aria-label="PIN digit 2">
+              <input class="pin-box" maxlength="1" inputmode="numeric" aria-label="PIN digit 3">
+              <input class="pin-box" maxlength="1" inputmode="numeric" aria-label="PIN digit 4">
+              <input class="pin-box" maxlength="1" inputmode="numeric" aria-label="PIN digit 5">
+              <input class="pin-box" maxlength="1" inputmode="numeric" aria-label="PIN digit 6">
+            </div>
+            <p id="pin-error" class="pass__error pass__error--pin"></p>
+
+            <button id="verify-pin" class="btn btn--yellow pass__button pass__button--pin">Verify &amp; log in</button>
+
+            <div class="pass__row">
+              <button id="resend-pin" class="pass__resend" disabled>Resend PIN in 00:42</button>
+              <button class="pass__link" data-goto="login">Use a different email</button>
+            </div>
+          </div>
+        </div>
+
+        <p class="login__hint">Didn't get the email? Check your spam folder.</p>
+        <p class="login__demo">Demo mode: no email is sent, so your PIN is <strong id="demo-pin">------</strong></p>
+      </section>
+
+      <section id="screen-map" class="screen screen--light">
+
+        <header class="topbar">
+          <div class="logo logo--dark">
+            <span class="logo__icon"></span>
+            <span class="logo__text">ACAD Reserve</span>
+          </div>
+
+          <p id="map-crumb" class="topbar__crumb"></p>
+
+          <div class="topbar__actions">
+            <button class="schedule-btn" data-goto="schedule">My schedule</button>
+            <div class="profile">
+              <span id="profile-initials" class="profile__avatar">MR</span>
+              <span id="profile-name" class="profile__name">Prof. Reyes</span>
+            </div>
+            <button class="logout" data-goto="login">Log out <span>→</span></button>
+          </div>
+        </header>
+
+        <p class="map-label">SELECT FLOOR</p>
+        <div id="floor-tabs" class="floor-tabs"></div>
+
+        <div class="legend">
+          <p class="legend__title">LEGEND</p>
+          <div class="legend__row"><span class="swatch swatch--available"></span>Available</div>
+          <div class="legend__row"><span class="swatch swatch--reserved"></span>Reserved</div>
+          <div class="legend__row"><span class="swatch swatch--selected"></span>Your selection</div>
+          <div class="legend__row"><span class="swatch swatch--yours"></span>Your reservation</div>
+          <div class="legend__row"><span class="swatch swatch--course"></span>Course Reserved Room</div>
+        </div>
+
+        <div class="tip">
+          <strong>Auto-release</strong>
+          <span>Reserved rooms open up again automatically when the class time ends.</span>
+        </div>
+
+        <div id="map-card" class="map-card">
+          <h2 id="map-title" class="map-card__title"></h2>
+          <p class="map-card__sub">Click a room to reserve it.<br>Click a reserved room to see who has it.</p>
+
+          <div class="view-at">
+            <span>VIEWING</span>
+            <input id="view-date" type="date" aria-label="Date to view">
+            <input id="view-time" type="time" aria-label="Time to view">
+            <button id="view-now" class="view-at__now">Now</button>
+          </div>
+
+          <div id="map-svg"></div>
+
+          <div class="courtyard">
+            <strong>ACAD</strong>
+            <span id="courtyard-floor">FLOOR 2</span>
+            <small id="courtyard-count">19 classrooms</small>
+          </div>
+
+          <div id="room-popup" class="popup" hidden></div>
+        </div>
+
+        <div id="selection-panel" class="selection" hidden></div>
+        <div id="floor-status" class="status"></div>
+        <div id="reminder" class="reminder" hidden></div>
+
+      </section>
+
+      <section id="screen-reserve" class="screen screen--light">
+
+        <div data-include="topbar" data-crumb-id="reserve-crumb"></div>
+
+        <div class="mini-card">
+          <h2 id="mini-title" class="mini-card__title">Floor 2</h2>
+          <p class="mini-card__sub">Your room is highlighted</p>
+          <div id="mini-map" class="mini-map"></div>
+          <div id="mini-popup" class="popup" hidden></div>
+          <div class="mini-center">
+            <strong id="mini-room">205</strong>
+            <span>SELECTED</span>
+          </div>
+        </div>
+
+        <div class="form-card">
+          <div class="form">
+            <a class="form__back" href="#" data-goto="map" data-clear-selection>←&nbsp; Back to seat map</a>
+
+            <div class="form__head">
+              <h1 id="form-title">Reserve Room 205</h1>
+              <p id="form-sub">Floor 2 · ACAD Building</p>
+            </div>
+
+            <div class="form__row">
+              <label class="field--332">
+                <span class="form__label">PROFESSOR NAME</span>
+                <input id="f-professor" class="form__input" type="text" placeholder="Prof. Maria Reyes">
+              </label>
+              <label class="field--332">
+                <span class="form__label">SUBJECT NAME</span>
+                <input id="f-subject" class="form__input" type="text" placeholder="Calculus II · MATH 201">
+              </label>
+            </div>
+
+            <div class="form__row">
+              <label class="field--284">
+                <span class="form__label">COURSE</span>
+                <input id="f-course" class="form__input" type="text" placeholder="BS Information Technology">
+              </label>
+              <label class="field--196">
+                <span class="form__label">YEAR LEVEL</span>
+                <select id="f-year" class="form__input">
+                  <option value="" disabled selected>Select year</option>
+                  <option>1st Year</option>
+                  <option>2nd Year</option>
+                  <option>3rd Year</option>
+                  <option>4th Year</option>
+                </select>
+              </label>
+              <label class="field--160">
+                <span class="form__label">SECTION</span>
+                <input id="f-section" class="form__input" type="text" placeholder="Section A">
+              </label>
+            </div>
+
+            <div class="form__row">
+              <label class="field--200">
+                <span class="form__label">DATE</span>
+                <input id="f-date" class="form__input" type="date">
+              </label>
+              <label class="field--220">
+                <span class="form__label">TIME IN</span>
+                <input id="f-time-in" class="form__input" type="time">
+              </label>
+              <label class="field--220">
+                <span class="form__label">TIME OUT</span>
+                <input id="f-time-out" class="form__input" type="time">
+              </label>
+            </div>
+
+            <p id="booked-times" class="form__booked" hidden></p>
+
+            <div class="form__notice">
+              <i></i>
+              <p>
+                Your course, year and section will be visible to other professors for transparency.
+                Once saved, <span id="notice-room">Room 205</span> is held for your time slot. Tap
+                "On class" within 15 minutes of your start time, or the room is released automatically.
+              </p>
+            </div>
+
+            <p id="reserve-error" class="form__error"></p>
+
+            <div class="form__buttons">
+              <button id="save-reservation" class="btn btn--yellow form__save">Save reservation</button>
+              <button class="btn form__cancel" data-goto="map" data-clear-selection>Cancel</button>
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+      <section id="screen-done" class="screen screen--light">
+
+        <div data-include="topbar" data-crumb-id="done-crumb"></div>
+
+        <div class="ticket">
+          <div class="ticket__notch ticket__notch--top"></div>
+          <div class="ticket__notch ticket__notch--bottom"></div>
+
+          <div class="ticket__stub">
+            <small>AUTO-RELEASE</small>
+            <strong id="ticket-release">11:30 AM</strong>
+            <p id="ticket-release-text">Room 205 opens for other professors automatically at your time out.</p>
+            <div id="ticket-barcode" class="ticket__barcode"></div>
+          </div>
+
+          <div class="ticket__main">
+            <div class="ticket__check">
+              <svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true">
+                <circle cx="32" cy="32" r="32" fill="#FFC93C"/>
+                <path d="M21 33l8 8 14-18" fill="none" stroke="#0A2250" stroke-width="5"
+                      stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+
+            <h2 id="ticket-title">Room 205 is yours</h2>
+            <p>Reservation saved. Your course, year and section are visible to other professors.</p>
+
+            <div class="ticket__row ticket__row--1">
+              <div><small>PROFESSOR</small><strong id="t-professor"></strong></div>
+              <div><small>SUBJECT</small><strong id="t-subject"></strong></div>
+            </div>
+            <div class="ticket__row ticket__row--2">
+              <div><small>COURSE</small><strong id="t-course"></strong></div>
+              <div><small>YEAR</small><strong id="t-year"></strong></div>
+              <div><small>SECTION</small><strong id="t-section"></strong></div>
+            </div>
+            <div class="ticket__row ticket__row--3">
+              <div><small>TIME IN</small><strong id="t-in"></strong></div>
+              <div><small>TIME OUT</small><strong id="t-out"></strong></div>
+              <div><small>ROOM</small><strong id="t-room"></strong></div>
+            </div>
+          </div>
+        </div>
+
+        <button class="btn btn--yellow done__back" data-goto="map">Back to seat map</button>
+        <button id="ticket-cancel" class="btn done__cancel">Cancel reservation</button>
+
+      </section>
+
+      <section id="screen-admin" class="screen screen--light">
+        <div data-include="topbar" data-crumb-id="admin-crumb"></div>
+
+        <div class="admin">
+          <div class="admin__left">
+
+            <div class="panel">
+              <h2>1. College, semester and dates</h2>
+              <p class="panel__sub">Schedules are posted by college. Every class in the file is reserved for every week of the semester.</p>
+
+              <div class="grid2">
+                <label>
+                  <span class="form__label">COLLEGE</span>
+                  <input id="p-college" class="form__input" type="text" list="colleges" placeholder="College of Engineering">
+                  <datalist id="colleges">
+                    <option value="College of Engineering"></option>
+                    <option value="College of Science"></option>
+                    <option value="College of Business Administration"></option>
+                    <option value="College of Education"></option>
+                    <option value="College of Agicultural, Fisheries, and Natural Resources"></option>
+                    <option value="College of Nursing and Allied Health Science"></option>
+                    <option value="College of Medicine"></option>
+                    <option value="College of Veterinary Medicine"></option>
+                  </datalist>
+                </label>
+                <label>
+                  <span class="form__label">SEMESTER</span>
+                  <select id="p-semester" class="form__input">
+                    <option>1st Semester</option>
+                    <option>2nd Semester</option>
+                    <option>Summer</option>
+                  </select>
+                </label>
+                <label>
+                  <span class="form__label">SEMESTER START</span>
+                  <input id="sem-start" class="form__input" type="date">
+                </label>
+                <label>
+                  <span class="form__label">SEMESTER END</span>
+                  <input id="sem-end" class="form__input" type="date">
+                </label>
+              </div>
+            </div>
+
+            <div class="panel">
+              <h2>2. Upload the schedule</h2>
+              <p class="panel__sub">
+                Excel (.xlsx), CSV, or a PNG / JPEG photo. Columns: professor_email, professor_name, subject,
+                course, year, section, room, day, time_in, time_out. One file can hold many professors.
+              </p>
+
+              <label class="panel__field">
+                <span class="form__label">SCHEDULE FILE</span>
+                <input id="schedule-file" class="form__input form__input--file" type="file"
+                       accept=".xlsx,.xls,.csv,text/csv,image/png,image/jpeg">
+              </label>
+
+              <div id="photo-preview" class="photo" hidden></div>
+
+              <div class="panel__buttons">
+                <button id="upload-schedule" class="btn btn--yellow">Upload and reserve rooms</button>
+                <button id="download-sample" class="btn btn--outline">Sample CSV</button>
+              </div>
+
+              <div id="upload-result" class="result" hidden></div>
+            </div>
+
+            <div class="panel">
+              <h2>Only for one professor (optional)</h2>
+              <p class="panel__sub">
+                Use this when the file has no professor columns, and for the class you add by hand below.
+              </p>
+
+              <div class="grid2">
+                <label>
+                  <span class="form__label">PROFESSOR EMAIL</span>
+                  <input id="p-email" class="form__input" type="email" list="prof-emails" placeholder="prof.name@university.edu">
+                  <datalist id="prof-emails"></datalist>
+                </label>
+                <label>
+                  <span class="form__label">PROFESSOR NAME</span>
+                  <input id="p-name" class="form__input" type="text" placeholder="Prof. Maria Reyes">
+                </label>
+              </div>
+            </div>
+
+            <div class="panel">
+              <h2>Or add one class by hand</h2>
+              <p class="panel__sub">Uses the college, semester and professor above. Click a room on the Room map to fill the room number.</p>
+
+              <div class="grid2">
+                <label>
+                  <span class="form__label">SUBJECT</span>
+                  <input id="a-subject" class="form__input" type="text" placeholder="Calculus II · MATH 201">
+                </label>
+                <label>
+                  <span class="form__label">COURSE</span>
+                  <input id="a-course" class="form__input" type="text" placeholder="BSIT">
+                </label>
+                <label>
+                  <span class="form__label">YEAR LEVEL</span>
+                  <select id="a-year" class="form__input">
+                    <option>1st Year</option>
+                    <option>2nd Year</option>
+                    <option>3rd Year</option>
+                    <option>4th Year</option>
+                  </select>
+                </label>
+                <label>
+                  <span class="form__label">SECTION</span>
+                  <input id="a-section" class="form__input" type="text" placeholder="A">
+                </label>
+                <label>
+                  <span class="form__label">ROOM</span>
+                  <input id="a-room" class="form__input" type="number" placeholder="205">
+                </label>
+                <label>
+                  <span class="form__label">DAY</span>
+                  <select id="a-day" class="form__input">
+                    <option value="1">Monday</option>
+                    <option value="2">Tuesday</option>
+                    <option value="3">Wednesday</option>
+                    <option value="4">Thursday</option>
+                    <option value="5">Friday</option>
+                    <option value="6">Saturday</option>
+                    <option value="0">Sunday</option>
+                  </select>
+                </label>
+                <label>
+                  <span class="form__label">TIME IN</span>
+                  <input id="a-in" class="form__input" type="time">
+                </label>
+                <label>
+                  <span class="form__label">TIME OUT</span>
+                  <input id="a-out" class="form__input" type="time">
+                </label>
+              </div>
+
+              <p id="a-room-hint" class="field__hint" hidden></p>
+              <p id="add-error" class="form__error"></p>
+              <button id="add-class" class="btn btn--yellow panel__wide">Add class and reserve room</button>
+            </div>
+          </div>
+
+          <div class="panel admin__right">
+            <div class="tabs">
+              <button class="tab tab--on" data-admin-tab="schedules">Uploaded schedules</button>
+              <button class="tab" data-admin-tab="map">Room map</button>
+              <button class="tab" data-admin-tab="qr">Room QR codes</button>
+            </div>
+
+            <div id="admin-tab-schedules" class="admin__pane">
+              <input id="admin-search" class="form__input" type="search" placeholder="Search by professor email or subject">
+              <div id="schedule-list" class="list"></div>
+            </div>
+
+            <div id="admin-tab-map" class="admin__pane" hidden>
+              <div class="admin__floors">
+                <button class="tab" data-admin-floor="3">Floor 3</button>
+                <button class="tab tab--on" data-admin-floor="2">Floor 2</button>
+                <button class="tab" data-admin-floor="1">Floor 1</button>
+              </div>
+              <div id="admin-map" class="admin-map"></div>
+              <div id="admin-room-info" class="result">Click a room to see its bookings.</div>
+            </div>
+
+            <div id="admin-tab-qr" class="admin__pane" hidden>
+              <label>
+                <span class="form__label">WEBSITE ADDRESS USED IN THE QR CODES</span>
+                <input id="qr-base" class="form__input" type="url" placeholder="https://your-name.github.io/acad-reserve/">
+              </label>
+              <p id="qr-warning" class="field__hint" hidden></p>
+              <button id="print-qr" class="btn btn--yellow panel__wide">Print all QR codes</button>
+              <button id="download-data" class="btn btn--outline panel__wide">Download schedule data for the website</button>
+              <div id="qr-grid" class="qr-grid"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="screen-schedule" class="screen screen--light">
+        <div data-include="topbar" data-crumb-id="schedule-crumb"></div>
+
+        <div class="myschedule">
+          <div class="myschedule__head">
+            <div>
+              <h1>My schedule</h1>
+              <p id="schedule-sub"></p>
+            </div>
+            <button class="btn btn--yellow" data-goto="map">Back to seat map</button>
+          </div>
+
+          <div class="panel">
+            <h2>Today's classes</h2>
+            <div id="my-today" class="list"></div>
+          </div>
+
+          <div class="panel">
+            <h2>Weekly classes from the admin</h2>
+            <div id="my-weekly" class="list"></div>
+          </div>
+
+          <div class="panel">
+            <h2>My own reservations</h2>
+            <div id="my-onetime" class="list"></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="screen-room" class="screen screen--light">
+        <header class="topbar">
+          <div class="logo logo--dark">
+            <span class="logo__icon"></span>
+            <span class="logo__text">ACAD Reserve</span>
+          </div>
+          <p id="room-crumb" class="topbar__crumb"></p>
+          <div class="topbar__actions">
+            <button id="room-signin" class="schedule-btn" data-goto="login">Professor sign in</button>
+            <button id="room-seatmap" class="schedule-btn" data-goto="map" hidden>Seat map</button>
+          </div>
+        </header>
+
+        <div class="roompage">
+          <div class="panel roompage__card">
+            <p class="roompage__eyebrow">ROOM SCHEDULE · LIVE</p>
+            <h1 id="room-title">Room 205</h1>
+            <p id="room-floor" class="roompage__floor"></p>
+
+            <div id="room-status" class="roompage__status"></div>
+
+            <h2>Upcoming schedule</h2>
+            <div id="room-upcoming"></div>
+            <button id="room-more" class="btn btn--outline roompage__more" hidden>Show the next 7 days</button>
+
+            <div class="roompage__buttons">
+              <button id="room-reserve" class="btn btn--yellow">Reserve this room</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div id="cancel-modal" class="modal" hidden>
+        <div class="modal__box" role="dialog" aria-modal="true" aria-labelledby="cancel-title">
+          <h3 id="cancel-title">Cancel this reservation?</h3>
+          <p id="cancel-text"></p>
+          <div class="modal__buttons">
+            <button id="cancel-keep" class="btn modal__keep">Keep reservation</button>
+            <button id="cancel-confirm" class="btn modal__confirm">Yes, cancel it</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="toast" class="toast" hidden></div>
+
+    </div>
+
+    <script src="xlsx.mini.min.js"></script>
+    <script src="qrcode.js"></script>
+    <script src="script.js"></script>
+  </body>
+</html>
