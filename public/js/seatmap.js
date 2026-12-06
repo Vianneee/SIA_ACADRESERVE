@@ -1,0 +1,403 @@
+function isAdmin(email) {
+  return ADMIN_EMAILS.includes(email.toLowerCase());
+}
+
+function setProfileFromEmail(email) {
+  if (isAdmin(email)) {
+    profile = { name: "Admin", initials: "AD" };
+    return;
+  }
+
+  const words = email.split("@")[0]
+    .split(/[._-]+/)
+    .filter((word) => word && !/^prof(essor)?$/i.test(word));
+  const cap = (word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
+
+  if (words.length === 0) {
+    return;
+  }
+  profile = {
+    name: "Prof. " + cap(words[words.length - 1]),
+    initials: words.slice(0, 2).map((word) => word.charAt(0).toUpperCase()).join("")
+  };
+}
+
+function resetSession() {
+  selectedRoom = null;
+  seatFloor = 2;
+  viewAt = null;
+  hidePopup();
+}
+
+function renderSeatMap() {
+  updateProfile();
+  document.getElementById("map-crumb").textContent =
+    `ACAD Building  ›  Floor ${seatFloor}  ›  Select a room`;
+  document.getElementById("map-title").textContent = `Floor ${seatFloor} · Seat map`;
+  document.getElementById("courtyard-floor").textContent = `FLOOR ${seatFloor}`;
+  document.getElementById("courtyard-count").textContent = `${FLOOR_ROOMS[seatFloor].length} classrooms`;
+
+  renderFloorTabs();
+  renderViewControls();
+  renderRooms();
+  renderSelectionPanel();
+  renderFloorStatus();
+  renderReminder();
+}
+
+function renderFloorTabs() {
+  let html = "";
+  [3, 2, 1].forEach((floor) => {
+    const total = FLOOR_ROOMS[floor].length;
+    const available = total - reservedCount(floor);
+    const active = floor === seatFloor ? " floor-tab--active" : "";
+    html += `
+      <button class="floor-tab${active}" data-floor="${floor}">
+        <span class="floor-tab__number">${floor}</span>
+        <span>
+          <span class="floor-tab__name">Floor ${floor}</span>
+          <span class="floor-tab__count">${available} of ${total} available</span>
+        </span>
+      </button>`;
+  });
+  document.getElementById("floor-tabs").innerHTML = html;
+}
+
+function buildFloorSvg(floor, selected, at, activeRoom, crop) {
+  const centerX = 400;
+  const centerY = 410;
+  const rooms = FLOOR_ROOMS[floor];
+  const step = (2 * Math.PI) / rooms.length;
+  const box = crop || isMobile() ? "70 80 660 660" : "0 0 800 770";
+  let svg = `<svg width="800" height="770" viewBox="${box}">`;
+
+  svg += `<circle cx="${centerX}" cy="${centerY}" r="196" fill="#F1F6FF" stroke="#DDE8FA"/>`;
+
+  rooms.forEach((room, i) => {
+    const state = roomState(room, selected, at);
+    const active = room === activeRoom ? " room--active" : "";
+    const angle = -Math.PI / 2 + (i + 0.5) * step;
+    const labelX = (centerX + 260 * Math.cos(angle)).toFixed(1);
+    const labelY = (centerY + 260 * Math.sin(angle)).toFixed(1);
+    const path = ringSegmentPath(centerX, centerY, 312, 208, i, rooms.length);
+
+    svg += `
+      <g class="room room--${state}${active}" data-room="${room}" tabindex="0"
+         role="button" aria-label="Room ${room}, ${state}">
+        <path d="${path}"/>
+        <text x="${labelX}" y="${labelY}">${room}</text>
+      </g>`;
+  });
+
+  svg += `
+    <text x="400" y="404" class="svg-title">ACAD</text>
+    <text x="400" y="428" class="svg-floor">FLOOR ${floor}</text>
+    <text x="400" y="452" class="svg-count">${rooms.length} classrooms</text>`;
+  return svg + `</svg>`;
+}
+
+function renderRooms() {
+  document.getElementById("map-svg").innerHTML = buildFloorSvg(seatFloor, selectedRoom, viewTime(), popupRoom, false);
+}
+
+function renderViewControls() {
+  const d = new Date(viewTime());
+  document.getElementById("view-date").value = dateKey(d.getTime());
+  document.getElementById("view-time").value =
+    String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+  document.getElementById("view-now").classList.toggle("view-at__now--live", viewAt === null);
+}
+
+function applyView() {
+  const date = document.getElementById("view-date").value;
+  const time = document.getElementById("view-time").value;
+  if (date && time) {
+    viewAt = timeOn(date, time);
+    hidePopup();
+    renderSeatMap();
+  }
+}
+
+document.getElementById("view-date").addEventListener("change", applyView);
+document.getElementById("view-time").addEventListener("change", applyView);
+document.getElementById("view-now").addEventListener("click", () => {
+  viewAt = null;
+  hidePopup();
+  renderSeatMap();
+});
+
+function renderSelectionPanel() {
+  const panel = document.getElementById("selection-panel");
+
+  if (selectedRoom === null || getFloor(selectedRoom) !== seatFloor) {
+    panel.hidden = true;
+    panel.innerHTML = "";
+    return;
+  }
+
+  const booked = slotsOn(selectedRoom, dateKey(viewTime()));
+  const bookedLine = booked.length
+    ? `<p class="selection__booked">Also booked: ${booked.slice(0, 2).map((s) => formatRange(s.start, s.end)).join(", ")}${booked.length > 2 ? ` +${booked.length - 2} more` : ""}</p>`
+    : "";
+
+  panel.hidden = false;
+  panel.innerHTML = `
+    <small>YOUR SELECTION</small>
+    <h3>Room ${selectedRoom}</h3>
+    <p>Floor ${seatFloor} · Available</p>
+    ${bookedLine}
+    <button class="btn" id="reserve-room">Reserve this room</button>`;
+}
+
+function renderFloorStatus() {
+  const total = FLOOR_ROOMS[seatFloor].length;
+  const reserved = reservedCount(seatFloor);
+  document.getElementById("floor-status").innerHTML = `
+    <p class="status__title">FLOOR ${seatFloor} TODAY</p>
+    <div class="status__row"><strong>${total - reserved}</strong><span>available</span></div>
+    <div class="status__row status__row--reserved"><strong>${reserved}</strong><span>reserved</span></div>
+    <div class="status__bar"><i style="width:${(reserved / total) * 206}px"></i></div>`;
+}
+
+let shownPhase = "";
+
+function reminderChipText(slot) {
+  const now = Date.now();
+  const phase = slotPhase(slot, now);
+
+  if (phase === "inclass") {
+    return `On class · releases in ${formatTimeLeft(slot.end)}`;
+  }
+  if (now < slot.start) {
+    return phase === "upcoming"
+      ? `Starts in ${formatTimeLeft(slot.start)}`
+      : `Starts in ${formatCountdown(slot.start - now)}`;
+  }
+  return `Check in within ${formatCountdown(graceDeadline(slot) - now)}`;
+}
+
+function renderReminder() {
+  const box = document.getElementById("reminder");
+  const mine = todaySlots();
+  const nowTs = Date.now();
+  const nextOnly = mine.length ? null : ownSlots()[0] || null;
+  let slot = nextOnly || mine.find((s) => s.id === shownSlotId) || mine.find((s) => s.start <= nowTs) || mine[0];
+
+  if (!slot) {
+    shownSlotId = null;
+    box.hidden = true;
+    return;
+  }
+
+  shownSlotId = slot.id;
+  shownPhase = slotPhase(slot);
+
+  const position = mine.indexOf(slot);
+  const heading = nextOnly ? "NEXT CLASS" : mine.length > 1 ? `RESERVATION ${position + 1} OF ${mine.length}` : "RECENT RESERVATION";
+  const pager = mine.length > 1
+    ? `<span class="reminder__nav">
+         <button data-reminder="-1" aria-label="Previous reservation">‹</button>
+         <button data-reminder="1" aria-label="Next reservation">›</button>
+       </span>`
+    : "";
+  const buttons = shownPhase === "inclass"
+    ? `<button class="reminder__cancel" data-cancel-slot="${slot.id}">Cancel reservation</button>`
+    : `<button class="reminder__checkin" data-checkin="${slot.id}" ${shownPhase === "upcoming" ? "disabled" : ""}>On class</button>
+       <button class="reminder__cancel" data-cancel-slot="${slot.id}">Cancel</button>`;
+  const note = shownPhase === "upcoming"
+    ? `<span class="reminder__note">15-minute timer starts at ${clockText(slot.start)}</span>`
+    : "";
+
+  box.hidden = false;
+  box.innerHTML = `
+    <p class="reminder__label"><i></i>${heading}${pager}</p>
+    <h3>Room ${slot.room}</h3>
+    <p class="reminder__when">Floor ${getFloor(slot.room)} · ${dayLabel(slot.start)}, ${formatRange(slot.start, slot.end)}</p>
+    <hr>
+    <strong>${slot.subject}</strong>
+    <span class="reminder__course">${classLine(slot)}</span>
+    <span class="reminder__chip" id="reminder-time">${reminderChipText(slot)}</span>
+    ${note}
+    <div class="reminder__buttons">${buttons}</div>`;
+}
+
+function updateReminderLive() {
+  const slot = slots.find((s) => s.id === shownSlotId);
+  if (!slot) {
+    return;
+  }
+  if (slotPhase(slot) !== shownPhase) {
+    renderReminder();
+  } else {
+    document.getElementById("reminder-time").textContent = reminderChipText(slot);
+  }
+}
+
+let popupRoom = null;
+
+function showPopup(room, event, card = document.getElementById("map-card"), popup = document.getElementById("room-popup")) {
+  const box = card.getBoundingClientRect();
+
+  popupRoom = room;
+
+  if (isCourseRoom(room)) {
+    popup.innerHTML = `
+      <small>ROOM ${room} · RESERVED FOR A COURSE</small>
+      <strong>${COURSE_ROOMS[room].course}</strong>
+      <span>Floor ${getFloor(room)} · Classroom</span>
+      <span class="popup__course">${COURSE_ROOMS[room].details || DEFAULT_ROOM_DETAILS}</span>
+      <em class="popup__note">View only · this room can't be reserved</em>`;
+  } else {
+    const slot = slotAt(room, viewTime()) || ownTodaySlot(room);
+    const mine = isMine(slot);
+    const going = slot.start <= viewTime() && viewTime() < slot.end;
+    const today = slotsOn(room, dateKey(viewTime()))
+      .map((s) => `<span class="popup__slot${s === slot ? " popup__slot--now" : ""}">${formatRange(s.start, s.end)} · ${s.professor}</span>`)
+      .join("");
+    const actions = mine
+      ? `${slotPhase(slot) === "checkin" ? `<button class="popup__button popup__button--yellow" data-checkin="${slot.id}">On class</button>` : ""}
+         <button class="popup__button" data-cancel-slot="${slot.id}">Cancel reservation</button>`
+      : "";
+
+    popup.innerHTML = `
+      <small>ROOM ${room} · ${mine ? "YOUR RESERVATION" : going ? "RESERVED NOW" : "RESERVED"}</small>
+      <strong>${slot.professor}</strong>
+      <span>${slot.subject}</span>
+      <span class="popup__course">${classLine(slot)}</span>
+      <span class="popup__time">${formatRange(slot.start, slot.end)}</span>
+      <em class="popup__note">${dateKey(viewTime()) === dateKey(Date.now()) ? "Booked today" : "Booked on " + dayLabel(viewTime())}</em>
+      ${today}
+      ${actions}
+      <button class="popup__button popup__button--yellow" data-reserve-room="${room}">Reserve a different time</button>`;
+  }
+  popup.hidden = false;
+
+  const scale = box.width / card.offsetWidth;
+  const popupWidth = popup.offsetWidth;
+  let x = (event.clientX - box.left) / scale - popupWidth / 2;
+  let y = (event.clientY - box.top) / scale + 16;
+  x = Math.max(8, Math.min(x, card.offsetWidth - popupWidth - 8));
+  if (y + popup.offsetHeight > card.offsetHeight - 12) {
+    y = Math.max(12, y - popup.offsetHeight - 32);
+  }
+  popup.style.left = x + "px";
+  popup.style.top = y + "px";
+}
+
+function hidePopup() {
+  popupRoom = null;
+  document.querySelectorAll(".popup").forEach((popup) => {
+    popup.hidden = true;
+  });
+}
+
+function handleRoomClick(room, event) {
+  if (isReserved(room)) {
+    selectedRoom = null;
+    renderSeatMap();
+    showPopup(room, event);
+    renderRooms();
+    return;
+  }
+
+  hidePopup();
+  selectedRoom = selectedRoom === room ? null : room;
+  renderSeatMap();
+}
+
+document.addEventListener("click", (event) => {
+  if (!document.getElementById("screen-map").classList.contains("active")) {
+    return;
+  }
+
+  const roomEl = event.target.closest("[data-room]");
+  const floorEl = event.target.closest("[data-floor]");
+
+  if (roomEl) {
+    handleRoomClick(Number(roomEl.dataset.room), event);
+  } else if (floorEl) {
+    seatFloor = Number(floorEl.dataset.floor);
+    selectedRoom = null;
+    hidePopup();
+    renderSeatMap();
+  } else if (event.target.closest("#reserve-room")) {
+    goTo("reserve");
+  } else if (popupRoom !== null && !event.target.closest("#room-popup")) {
+    hidePopup();
+    renderRooms();
+  }
+});
+
+document.addEventListener("keydown", (event) => {
+  const roomEl = event.target.closest && event.target.closest("[data-room]");
+  if (roomEl && (event.key === "Enter" || event.key === " ")) {
+    event.preventDefault();
+    roomEl.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: 720, clientY: 400 }));
+  }
+});
+
+let liveKey = "";
+let lastMinute = -1;
+
+setInterval(() => {
+  const now = Date.now();
+  let changed = false;
+
+  slots = slots.filter((slot) => {
+    if (slot.end <= now) {
+      changed = true;
+      return false;
+    }
+    if (!slot.checkedIn && now > graceDeadline(slot)) {
+      changed = true;
+      rememberReleased(slot);
+      if (isMine(slot)) {
+        showToast(`Room ${slot.room} was released: no check-in within ${CHECK_IN_GRACE_MINUTES} minutes of the start time.`);
+      }
+      return false;
+    }
+    return true;
+  });
+
+  if (changed) {
+    saveSlots();
+  }
+
+  const key = slots.filter((slot) => slot.start <= now && now < slot.end).map((slot) => slot.id).join(",");
+  const classStartedOrEnded = key !== liveKey;
+  liveKey = key;
+
+  if (activeScreen() === "room") {
+    renderRoomPage();
+    return;
+  }
+
+  if (activeScreen() === "schedule") {
+    if (changed) {
+      renderSchedule();
+    } else {
+      updateScheduleLive();
+    }
+    return;
+  }
+
+  if (!document.getElementById("screen-map").classList.contains("active")) {
+    return;
+  }
+
+  if (changed || (classStartedOrEnded && viewAt === null)) {
+    hidePopup();
+    renderSeatMap();
+  } else {
+    updateReminderLive();
+  }
+
+  const minute = new Date().getMinutes();
+  if (minute !== lastMinute) {
+    lastMinute = minute;
+    const typing = document.activeElement && document.activeElement.tagName === "INPUT" && document.activeElement.closest(".view-at");
+    if (viewAt === null && !typing) {
+      renderViewControls();
+    }
+  }
+}, 1000);
