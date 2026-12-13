@@ -1,0 +1,120 @@
+/* ==========================================================
+   Welcome screen (first page)
+   ========================================================== */
+
+.welcome__title {
+  position: absolute;
+  left: 96px;
+  top: 254px;
+  width: 640px;
+  font-size: 62px;
+  font-weight: 800;
+  line-height: 70px;
+  letter-spacing: -0.02em;
+}
+
+.accent {
+  color: var(--yellow);
+}
+
+.welcome__text {
+  position: absolute;
+  left: 96px;
+  top: 492px;
+  width: 520px;
+  font-size: 18px;
+  line-height: 28px;
+  color: #C6D7F5;
+}
+
+.welcome__start {
+  position: absolute;
+  left: 96px;
+  top: 604px;
+  width: 200px;
+  height: 56px;
+}
+
+.welcome__stats {
+  position: absolute;
+  left: 96px;
+  top: 740px;
+  display: flex;
+  gap: 56px;
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.stat strong {
+  font-size: 34px;
+  font-weight: 800;
+  line-height: 41px;
+}
+
+.stat span {
+  font-size: 13px;
+  font-weight: 500;
+  color: #9FB8E6;
+}
+
+.chip {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  box-shadow: 0 24px 60px -10px rgba(10, 33, 79, 0.16);
+}
+
+.chip--yellow {
+  left: 700px;
+  top: 118px;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 14px;
+  background: var(--yellow);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--navy);
+}
+
+.chip--ticket {
+  left: 1010px;
+  top: 770px;
+  width: 213px;
+  height: 62px;
+  padding: 0 18px;
+  gap: 12px;
+  border-radius: 16px;
+  background: var(--white);
+}
+
+.chip__dot {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #2EC27E;
+}
+
+.chip--ticket strong {
+  display: block;
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--navy);
+}
+
+.chip--ticket small {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.login,
+.screen--light {
+  background: #F3F7FE;
+}

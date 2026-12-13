@@ -1,0 +1,193 @@
+/* ==========================================================
+   Administrator screen: tabs, schedule upload, class list, rules, floor map preview
+   ========================================================== */
+
+.admin__left {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  overflow: auto;
+  padding-bottom: 8px;
+}
+
+.admin__right {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  overflow: hidden;
+}
+
+.admin__right .form__input {
+  height: 48px;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow: auto;
+  margin-top: 14px;
+}
+
+.admin__right .list {
+  margin-top: 0;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 16px;
+  border: 1px solid #DDE8FA;
+  border-radius: 14px;
+  background: #F8FBFF;
+}
+
+.item__main strong {
+  display: block;
+  font-size: 15px;
+  color: var(--navy);
+}
+
+.item__main span {
+  display: block;
+  margin-top: 3px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--muted);
+}
+
+.item__badge {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--yellow);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--navy);
+}
+
+.item__delete {
+  flex: none;
+  height: 36px;
+  padding: 0 14px;
+  border: 1.5px solid #E8B4AE;
+  border-radius: 10px;
+  background: none;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  color: #C0392B;
+  cursor: pointer;
+}
+
+.item__delete:hover {
+  background: #FDECEA;
+}
+
+.empty {
+  padding: 18px;
+  border: 1.5px dashed #C9DAF5;
+  border-radius: 14px;
+  font-size: 14px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.myschedule {
+  position: absolute;
+  left: 200px;
+  right: 200px;
+  top: 100px;
+  bottom: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  overflow: auto;
+  padding-bottom: 8px;
+}
+
+.tabs,
+.admin__floors {
+  display: flex;
+  gap: 8px;
+}
+
+.tab {
+  height: 40px;
+  padding: 0 16px;
+  border: 1.5px solid #C9DAF5;
+  border-radius: 12px;
+  background: none;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--navy);
+  cursor: pointer;
+}
+
+.tab--on {
+  border-color: var(--navy);
+  background: var(--navy);
+  color: var(--white);
+}
+
+.admin__pane {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+}
+
+.admin__pane[hidden] {
+  display: none;
+}
+
+.admin-map svg {
+  display: block;
+  width: 100%;
+  max-width: 500px;
+  height: auto;
+  margin: 0 auto;
+}
+
+.field__hint {
+  margin-top: 12px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #FDECEA;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 18px;
+  color: #A93226;
+}
+
+.field__hint[hidden] {
+  display: none;
+}
+
+.photo {
+  margin-top: 14px;
+}
+
+.photo img {
+  display: block;
+  max-width: 100%;
+  max-height: 220px;
+  border: 1px solid #DDE8FA;
+  border-radius: 12px;
+}
+
+.photo p {
+  margin-top: 8px;
+  font-size: 13px;
+  line-height: 19px;
+  color: var(--muted);
+}
+
+.photo[hidden] {
+  display: none;
+}

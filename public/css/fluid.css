@@ -1,0 +1,30 @@
+/* ==========================================================
+   Fluid width (desktop only). core.js widens #stage on wide windows and sets
+     --dx  = half of the extra width     --dx2 = all of the extra width
+   Content is centred with --dx; some screens spread out with --dx2.
+   ========================================================== */
+
+@media (min-width: 821px) {
+  #stage { background: #F3F7FE; }
+
+  /* every screen's content slides to the middle ... */
+  .screen > * { translate: var(--dx, 0px) 0; }
+
+  /* ... except full-width bars, which stretch instead */
+  .screen > .topbar,
+  .screen > [data-include="topbar"],
+  .screen > .roompage,
+  .screen > .admin,
+  .screen > .myschedule { translate: none; }
+  .topbar { width: 100%; }
+
+  /* welcome: the gradient already covers the screen; keep the glow tied to the content */
+  #screen-welcome { background: linear-gradient(90deg, #07183F 0%, #12408F 100%); }
+
+  /* log in screens: the navy panel grows to the left edge, its content moves to the middle */
+  .screen > .login__left { translate: none; width: calc(520px + var(--dx, 0px)); }
+  .login__left > * { translate: var(--dx, 0px) 0; }
+  .login__left > .logo,
+  .login__left > .login__title,
+  .login__left > .login__sub { translate: none; }
+}

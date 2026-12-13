@@ -1,0 +1,99 @@
+/* ==========================================================
+   My schedule screen and the class list items
+   ========================================================== */
+
+.myschedule__head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.myschedule__head h1 {
+  font-size: 32px;
+  font-weight: 800;
+  color: var(--navy);
+}
+
+.myschedule__head p {
+  margin-top: 4px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.myschedule__head .btn {
+  width: 220px;
+  height: 52px;
+}
+
+.item__actions {
+  display: flex;
+  flex: none;
+  gap: 8px;
+}
+
+.item__oncls {
+  height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--yellow);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--navy);
+  cursor: pointer;
+}
+
+.item__timer {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 3px 10px;
+  border-radius: 8px;
+  background: var(--cream);
+  font-size: 12px;
+  font-weight: 700;
+  color: #5A4A12;
+}
+
+.reminder__checkin:disabled,
+.item__oncls:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  filter: none;
+}
+
+.item__hint {
+  font-size: 12px;
+  font-weight: 600;
+  color: #A93226;
+}
+
+.board__day {
+  margin: 18px 0 8px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.item__timer--on {
+  background: var(--navy);
+  color: var(--white);
+}
+
+.item__timer--wait {
+  background: var(--yellow);
+  color: var(--navy);
+}
+
+.item__timer--soon {
+  background: var(--cream);
+  color: #5A4A12;
+}
+
+.item__timer--later {
+  background: #EAF2FF;
+  color: var(--navy);
+}

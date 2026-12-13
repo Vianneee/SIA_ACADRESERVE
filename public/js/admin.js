@@ -1,4 +1,3 @@
-
 /* ==========================================================
    SEMESTER SCHEDULE (admin uploads it, rooms are reserved automatically)
    ========================================================== */
@@ -36,6 +35,40 @@ function displayName(email) {
 function parseDay(text) {
   const index = DAY_NAMES.findIndex((name) => name.toLowerCase().startsWith(String(text).trim().toLowerCase().slice(0, 3)));
   return String(text).trim().length >= 3 ? index : -1;
+}
+
+// One day or a pattern -> list of day numbers (0 = Sunday).
+// "Monday" -> [1], "MW" -> [1, 3], "TTh" -> [2, 4], "MWF" -> [1, 3, 5], "Mon/Wed" -> [1, 3]
+function parseDays(text) {
+  const raw = String(text).trim();
+  if (!raw) {
+    return [];
+  }
+
+  const single = parseDay(raw);
+  if (single >= 0) {
+    return [single];
+  }
+
+  const words = raw.split(/[\s,\/&+]+/).filter(Boolean);
+  if (words.length > 1) {
+    const days = words.map(parseDay);
+    return days.every((d) => d >= 0) ? [...new Set(days)] : [];
+  }
+
+  // letter codes: M, T, W, Th, F, S (Saturday), Su
+  const codes = [["th", 4], ["su", 0], ["sa", 6], ["m", 1], ["t", 2], ["w", 3], ["f", 5], ["s", 6]];
+  const days = [];
+  let rest = raw.toLowerCase();
+  while (rest) {
+    const hit = codes.find(([code]) => rest.startsWith(code));
+    if (!hit) {
+      return [];
+    }
+    days.push(hit[1]);
+    rest = rest.slice(hit[0].length);
+  }
+  return [...new Set(days)];
 }
 
 // "8:00", "08:00 AM", "1:30pm" -> "HH:MM"
@@ -98,10 +131,23 @@ function parseCsv(text) {
   return rows;
 }
 
+// "205" is room 205. Rooms whose number repeats are written with their college: "CAC 211", "CNAHS 210", "CM 211".
+function parseRoom(text) {
+  const raw = String(text || "").trim();
+  const match = /^([A-Za-z]+)[\s-]*(\d{3})$/.exec(raw);
+  if (match) {
+    const wanted = (match[1] + " " + match[2]).toLowerCase();
+    const found = allRooms().find((room) => roomLabel(room).toLowerCase() === wanted);
+    if (found) return found;
+  }
+  return Number(raw);
+}
+
 // Checks one class and, if it is fine, reserves the room for every week of the semester.
 // Returns { error } or { entry, created, skipped: [messages] }
-function addScheduleEntry(data, semStart, semEnd) {
-  const room = Number(data.room);
+// Checks one class entered by the admin. Returns { error } or the cleaned-up values.
+function checkEntry(data) {
+  const room = parseRoom(data.room);
   const day = typeof data.day === "number" ? data.day : parseDay(data.day);
   const timeIn = parseTime(data.timeIn);
   const timeOut = parseTime(data.timeOut);
@@ -116,8 +162,8 @@ function addScheduleEntry(data, semStart, semEnd) {
   if (!allRooms().includes(room)) {
     return { error: `Room ${data.room} doesn't exist` };
   }
-  if (isCourseRoom(room)) {
-    return { error: `Room ${room} is reserved for a course` };
+  if (isCourseRoom(room) && COURSE_ROOMS[room].locked) {
+    return { error: `Room ${roomLabel(room)} is locked and can't be scheduled` };
   }
   if (day < 0) {
     return { error: `unknown day "${data.day}"` };
@@ -125,6 +171,15 @@ function addScheduleEntry(data, semStart, semEnd) {
   if (!timeIn || !timeOut || timeOut <= timeIn) {
     return { error: "check the time in / time out" };
   }
+  return { room, day, timeIn, timeOut, email };
+}
+
+function addScheduleEntry(data, semStart, semEnd) {
+  const check = checkEntry(data);
+  if (check.error) {
+    return check;
+  }
+  const { room, day, timeIn, timeOut, email } = check;
 
   const entry = {
     id: "s" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
@@ -158,11 +213,11 @@ function addScheduleEntry(data, semStart, semEnd) {
 
     let clash = findConflict(room, start, end);
     while (clash && takeOverFromManual(clash, email)) {
-      overridden.push(`Room ${room}, ${dayLabel(start)} ${formatRange(clash.start, clash.end)} (${clash.professor})`);
+      overridden.push(`Room ${roomLabel(room)}, ${dayLabel(start)} ${formatRange(clash.start, clash.end)} (${clash.professor})`);
       clash = findConflict(room, start, end);
     }
     if (clash) {
-      skipped.push(`Room ${room}, ${dayLabel(start)} ${formatRange(start, end)} is already booked`);
+      skipped.push(`Room ${roomLabel(room)}, ${dayLabel(start)} ${formatRange(start, end)} is already booked`);
       continue;
     }
 
@@ -178,6 +233,10 @@ function addScheduleEntry(data, semStart, semEnd) {
 
 // Removes a weekly class and frees the room for every remaining week
 function removeScheduleEntry(entryId) {
+  if (API.live) {
+    liveRemoveEntry(schedule.find((entry) => entry.id === entryId));
+    return;
+  }
   schedule = schedule.filter((entry) => entry.id !== entryId);
   slots = slots.filter((slot) => slot.scheduleId !== entryId);
   syncScheduleSlots();
@@ -191,7 +250,7 @@ function weeklyText(entry) {
   const end = new Date(entry.semEnd + "T00:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" });
   return `<span class="item__badge">${DAY_NAMES[entry.day].slice(0, 3).toUpperCase()}</span>` +
     (entry.semester ? `${entry.semester.replace(" Semester", " Sem")} · ` : "") +
-    `${formatRange(timeOn("2000-01-01", entry.timeIn), timeOn("2000-01-01", entry.timeOut))} · Room ${entry.room} · ${start} – ${end}`;
+    `${formatRange(timeOn("2000-01-01", entry.timeIn), timeOn("2000-01-01", entry.timeOut))} · Room ${roomLabel(entry.room)} · ${start} – ${end}`;
 }
 
 /* ---------- admin screen ---------- */
@@ -234,10 +293,33 @@ function renderAdmin() {
     document.getElementById("p-semester").value = month >= 5 ? "1st Semester" : "2nd Semester";
     applySemesterDefaults();
   }
+  fillRulesForm();
   renderProfessorList();
   renderAdminList();
   renderAdminMap();
 }
+
+function fillRulesForm() {
+  document.getElementById("rule-max-bookings").value = bookingRules.maxActiveBookings;
+  document.getElementById("rule-max-hours").value = bookingRules.maxHours;
+}
+
+document.getElementById("save-rules").addEventListener("click", () => {
+  const bookings = Number(document.getElementById("rule-max-bookings").value);
+  const hours = Number(document.getElementById("rule-max-hours").value);
+
+  if (!Number.isInteger(bookings) || bookings < 1 || bookings > 20 || !(hours >= 0.5 && hours <= 12)) {
+    showToast("Use 1 to 20 reservations, and 0.5 to 12 hours.");
+    return;
+  }
+  if (API.live) {
+    liveSaveRules(bookings, hours);
+    return;
+  }
+  bookingRules = { maxActiveBookings: bookings, maxHours: hours };
+  saveRules();
+  showToast("Booking rules saved.");
+});
 
 function renderAdminList() {
   const query = document.getElementById("admin-search").value.trim().toLowerCase();
@@ -375,28 +457,62 @@ async function uploadSchedule() {
   const skipped = [];
   const overridden = [];
   const semester = document.getElementById("p-semester").value;
+  const liveRows = [];
 
   rows.forEach((row, index) => {
-    const result = addScheduleEntry({
-      email: col(row, "professor_email") || (professor && professor.email),
-      name: col(row, "professor_name") || (professor && professor.name),
-      subject: col(row, "subject"), course: col(row, "course"),
-      year: col(row, "year"), section: col(row, "section"),
-      room: col(row, "room"), day: col(row, "day"),
-      timeIn: col(row, "time_in"), timeOut: col(row, "time_out"),
-      college: col(row, "college") || college,
-      semester
-    }, dates[0], dates[1]);
-
-    if (result.error) {
-      problems.push(`Row ${index + 2}: ${result.error}`);
-    } else {
-      entries++;
-      created += result.created;
-      skipped.push(...result.skipped);
-      overridden.push(...result.overridden);
+    // time can be two columns (time_in, time_out) or one column like "7:00AM-10:00AM"
+    let timeIn = col(row, "time_in");
+    let timeOut = col(row, "time_out");
+    const range = col(row, "time") || col(row, "schedule");
+    if (!timeIn && range) {
+      [timeIn, timeOut] = range.split(/\s*(?:-|–|—|\bto\b)\s*/i);
     }
+
+    // one row can hold several days, like MW or TTh
+    const dayText = col(row, "day") || col(row, "days");
+    const days = parseDays(dayText);
+
+    (days.length ? days : [dayText]).forEach((day) => {
+      const data = {
+        email: col(row, "professor_email") || (professor && professor.email),
+        name: col(row, "professor_name") || (professor && professor.name),
+        subject: col(row, "subject"), course: col(row, "course"),
+        year: col(row, "year"), section: col(row, "section"),
+        room: col(row, "room"), day,
+        timeIn, timeOut,
+        college: col(row, "college") || college,
+        semester
+      };
+
+      if (API.live) {
+        const check = checkEntry(data);
+        if (check.error) {
+          problems.push(`Row ${index + 2}: ${check.error}`);
+        } else {
+          liveRows.push(liveRowFrom(data, check, index + 2));
+        }
+        return;
+      }
+
+      const result = addScheduleEntry(data, dates[0], dates[1]);
+
+      if (result.error) {
+        problems.push(`Row ${index + 2}: ${result.error}`);
+      } else {
+        entries++;
+        created += result.created;
+        skipped.push(...result.skipped);
+        overridden.push(...result.overridden);
+      }
+    });
   });
+
+  if (API.live) {
+    await liveUploadRows(liveRows, problems, dates, semester, file.name);
+    document.getElementById("schedule-file").value = "";
+    previewFile();
+    return;
+  }
 
   showUploadResult(created, entries, problems, skipped, overridden);
   document.getElementById("schedule-file").value = "";
@@ -411,13 +527,15 @@ document.getElementById("schedule-file").addEventListener("change", previewFile)
 function showRoomHint() {
   const hint = document.getElementById("a-room-hint");
   const text = document.getElementById("a-room").value.trim();
-  const room = Number(text);
+  const room = parseRoom(text);
 
   let message = "";
   if (text && !allRooms().includes(room)) {
     message = `Room ${text} doesn't exist in the ACAD building.`;
   } else if (text && isCourseRoom(room)) {
-    message = `Room ${room} is reserved for ${COURSE_ROOMS[room].course}. It can't be reserved, so this class will not be added.`;
+    message = COURSE_ROOMS[room].locked
+      ? `Room ${roomLabel(room)} is locked, so this class will not be added.`
+      : `Room ${roomLabel(room)} belongs to ${COURSE_ROOMS[room].course}. The admin can still schedule a class there.`;
   }
 
   hint.hidden = !message;
@@ -443,14 +561,21 @@ function addOneClass() {
     return;
   }
 
-  const result = addScheduleEntry({
+  const data = {
     email: professor.email, name: professor.name, subject: read("a-subject"),
     course: read("a-course"), year: read("a-year"), section: read("a-section"),
     room: read("a-room"), day: Number(read("a-day")),
     timeIn: read("a-in"), timeOut: read("a-out"),
     college: read("p-college"),
     semester: document.getElementById("p-semester").value
-  }, dates[0], dates[1]);
+  };
+
+  if (API.live) {
+    liveAddOne(data, dates, error);
+    return;
+  }
+
+  const result = addScheduleEntry(data, dates[0], dates[1]);
 
   if (result.error) {
     error.textContent = "Can't add this class: " + result.error + ".";
@@ -473,7 +598,9 @@ function downloadSampleCsv() {
     "professor_email,professor_name,subject,course,year,section,room,day,time_in,time_out",
     "arcerowecker@gmail.com,Prof. Arcerowecker,Calculus II,BSIT,1st Year,A,205,Monday,08:00,09:30",
     "arcerowecker@gmail.com,Prof. Arcerowecker,Programming 1,BSIT,1st Year,A,108,Wednesday,10:00,11:30",
-    "prof.cruz@university.edu,Prof. Cruz,Technical Writing,BSCpE,2nd Year,B,305,Tuesday,13:00,14:30"
+    "arcerowecker@gmail.com,Prof. Arcerowecker,Networking 2,BSIT,3rd Year,B,205,MW,2:00PM,3:00PM",
+    "prof.cruz@university.edu,Prof. Cruz,Mobile Development,BSIT,3rd Year,A,306,TTh,1:00PM,2:30PM",
+    "prof.cruz@university.edu,Prof. Cruz,Technical Writing,BSIT,2nd Year,B,305,Tuesday,13:00,14:30"
   ].join("\n");
   const link = document.createElement("a");
 

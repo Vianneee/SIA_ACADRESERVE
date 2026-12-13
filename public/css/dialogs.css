@@ -1,0 +1,115 @@
+/* ==========================================================
+   Dialogs and messages: cancel dialog, help panel, QR scan panel, toast
+   ========================================================== */
+
+.modal[hidden] {
+  display: none;
+}
+
+.modal__box {
+  width: 460px;
+  padding: 32px;
+  border-radius: 24px;
+  background: var(--white);
+  box-shadow: 0 24px 60px -10px rgba(10, 33, 79, 0.4);
+}
+
+.modal__box h3 {
+  font-size: 24px;
+  font-weight: 800;
+  color: var(--navy);
+}
+
+.modal__box p {
+  margin-top: 10px;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--muted);
+}
+
+.modal__buttons {
+  display: flex;
+  gap: 12px;
+  margin-top: 26px;
+}
+
+.modal__keep,
+.modal__confirm {
+  flex: 1;
+  height: 52px;
+}
+
+.modal__keep {
+  border: 1.5px solid #C9DAF5;
+  background: none;
+  color: var(--navy);
+}
+
+.modal__confirm {
+  background: #C0392B;
+  color: var(--white);
+}
+
+.toast {
+  position: absolute;
+  left: 50%;
+  bottom: 36px;
+  z-index: 60;
+  transform: translateX(-50%);
+  padding: 14px 22px;
+  border-radius: 14px;
+  background: var(--navy);
+  box-shadow: 0 24px 60px -10px rgba(10, 33, 79, 0.4);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--white);
+  white-space: nowrap;
+}
+
+.toast[hidden] {
+  display: none;
+}
+
+.reminder__nav {
+  display: flex;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.modal__box--help {
+  width: 560px;
+  max-height: 780px;
+  overflow: auto;
+}
+
+.help__steps {
+  margin: 16px 0 0;
+  padding-left: 22px;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--muted);
+}
+
+.help__steps li {
+  margin-bottom: 10px;
+}
+
+.help__steps b {
+  color: var(--navy);
+}
+
+.scan__view { position: relative; width: 100%; aspect-ratio: 4 / 3; background: #0B1F4D; border-radius: 14px; overflow: hidden; margin: 14px 0 10px; }
+
+.scan__view video { width: 100%; height: 100%; object-fit: cover; }
+
+.scan__frame { position: absolute; inset: 18% 22%; border: 3px solid #FFC93C; border-radius: 14px; box-shadow: 0 0 0 999px rgba(7, 24, 63, 0.35); }
+
+.scan__note { font-size: 13px; color: #44527A; margin-bottom: 10px; min-height: 18px; }
+
+.scan__note--error { color: #E0262B; }
+
+.scan__manual { display: flex; gap: 8px; margin-bottom: 6px; }
+
+.scan__input { flex: 1; height: 42px; padding: 0 12px; border: 1px solid #C9D6F2; border-radius: 10px; font: inherit; font-size: 14px; }
+
+.scan__manual .btn { height: 42px; padding: 0 18px; }

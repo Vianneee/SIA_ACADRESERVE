@@ -1,0 +1,489 @@
+/* ==========================================================
+   Reserve screen (form and summary card) and the confirmation ticket
+   ========================================================== */
+
+.mini-card {
+  left: 40px;
+  width: 520px;
+}
+
+.mini-card__title {
+  position: absolute;
+  left: 32px;
+  top: 28px;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--navy);
+}
+
+.mini-card__sub {
+  position: absolute;
+  left: 32px;
+  top: 58px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.mini-map {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.mini-map .room {
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.mini-map .room text {
+  font-size: 12px;
+}
+
+.mini-center {
+  position: absolute;
+  left: 184px;
+  top: 366px;
+  width: 152px;
+  text-align: center;
+  pointer-events: none;
+}
+
+.mini-center strong {
+  display: block;
+  font-size: 38px;
+  font-weight: 800;
+  line-height: 46px;
+  color: var(--navy);
+}
+
+.mini-center span {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  color: var(--blue);
+}
+
+.form-card {
+  left: 600px;
+  width: 800px;
+}
+
+.form {
+  position: absolute;
+  left: 56px;
+  top: 85px;
+  width: 688px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.form__back {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 17px;
+  color: var(--blue);
+  text-decoration: none;
+}
+
+.form__back:hover {
+  text-decoration: underline;
+}
+
+.form__head h1 {
+  font-size: 36px;
+  font-weight: 800;
+  line-height: 44px;
+  color: var(--navy);
+}
+
+.form__head p {
+  margin-top: 6px;
+  font-size: 15px;
+  line-height: 18px;
+  color: var(--muted);
+}
+
+.form__row {
+  display: flex;
+  gap: 24px;
+}
+
+.form__row label {
+  display: block;
+}
+
+.field--332 { width: 332px; }
+
+.field--284 { width: 284px; }
+
+.field--196 { width: 196px; }
+
+.field--200 { width: 200px; }
+
+.field--220 { width: 220px; }
+
+.field--160 { width: 160px; }
+
+.form__label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 15px;
+  letter-spacing: 0.08em;
+  color: var(--navy);
+}
+
+.form__input {
+  width: 100%;
+  height: 56px;
+  padding: 0 18px;
+  border: 1.5px solid #C9DAF5;
+  border-radius: 12px;
+  background: #F4F8FF;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--navy);
+}
+
+.form__input::placeholder {
+  color: #7C93B8;
+}
+
+.form__input:focus {
+  outline: none;
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px rgba(31, 95, 208, 0.18);
+}
+
+.form__notice {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 92px;
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: #FFF4D1;
+}
+
+.form__notice i {
+  flex: none;
+  width: 5px;
+  height: 60px;
+  border-radius: 3px;
+  background: var(--yellow);
+}
+
+.form__notice p {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  color: #5A4A12;
+}
+
+.form__error {
+  font-size: 12px;
+  font-weight: 500;
+  color: #C0392B;
+}
+
+.form__buttons {
+  display: flex;
+  gap: 16px;
+}
+
+.form__save {
+  width: 452px;
+  height: 56px;
+}
+
+.form__cancel {
+  width: 220px;
+  height: 56px;
+  border: 1.5px solid #C9DAF5;
+  background: none;
+  color: var(--navy);
+}
+
+.ticket {
+  position: absolute;
+  left: 260px;
+  top: 180px;
+  width: 920px;
+  height: 470px;
+  border-radius: 28px;
+  background: var(--white);
+  box-shadow: 0 24px 60px -10px rgba(10, 33, 79, 0.16);
+}
+
+.ticket__notch {
+  position: absolute;
+  left: 624px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #F3F7FE;
+  z-index: 2;
+}
+
+.ticket__notch--top {
+  top: -16px;
+}
+
+.ticket__notch--bottom {
+  top: 454px;
+}
+
+.ticket__stub {
+  position: absolute;
+  left: 640px;
+  top: 0;
+  width: 280px;
+  height: 470px;
+  border-radius: 0 28px 28px 0;
+  background: linear-gradient(90deg, #1F5FD0 0%, #0F3A86 100%);
+}
+
+.ticket__stub::before {
+  content: "";
+  position: absolute;
+  left: -1px;
+  top: 10px;
+  width: 2px;
+  height: 450px;
+  background: repeating-linear-gradient(#C9DAF5 0 10px, transparent 10px 20px);
+}
+
+.ticket__stub small {
+  position: absolute;
+  left: 36px;
+  top: 56px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  color: #9FB8E6;
+}
+
+.ticket__stub strong {
+  position: absolute;
+  left: 36px;
+  top: 77px;
+  font-size: 40px;
+  font-weight: 800;
+  line-height: 48px;
+  color: var(--yellow);
+  white-space: nowrap;
+}
+
+.ticket__stub p {
+  position: absolute;
+  left: 36px;
+  top: 131px;
+  width: 208px;
+  font-size: 14px;
+  line-height: 20px;
+  color: #D3E1FA;
+}
+
+.ticket__barcode {
+  position: absolute;
+  left: 36px;
+  top: 380px;
+  height: 50px;
+}
+
+.ticket__main {
+  position: absolute;
+  left: 56px;
+  top: 61px;
+  width: 520px;
+}
+
+.ticket__check {
+  height: 64px;
+}
+
+.ticket__main h2 {
+  margin-top: 20px;
+  font-size: 34px;
+  font-weight: 800;
+  line-height: 41px;
+  color: var(--navy);
+}
+
+.ticket__main > p {
+  margin-top: 6px;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--muted);
+}
+
+.ticket__row {
+  position: absolute;
+  left: 0;
+  display: flex;
+  gap: 48px;
+}
+
+.ticket__row--1 { top: 195px; }
+
+.ticket__row--2 { top: 253px; }
+
+.ticket__row--3 { top: 311px; }
+
+.ticket__row small {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  color: #7C93B8;
+}
+
+.ticket__row strong {
+  display: block;
+  margin-top: 4px;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 21px;
+  color: var(--navy);
+  white-space: nowrap;
+}
+
+.done__back {
+  position: absolute;
+  left: 260px;
+  top: 690px;
+  width: 240px;
+  height: 56px;
+}
+
+.reminder__cancel {
+  display: block;
+  width: 210px;
+  height: 40px;
+  margin-top: 12px;
+  border: 1.5px solid rgba(255, 255, 255, 0.35);
+  border-radius: 12px;
+  background: none;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--white);
+  cursor: pointer;
+}
+
+.reminder__cancel:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.popup__cancel {
+  display: block;
+  width: 100%;
+  height: 36px;
+  margin-top: 12px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--yellow);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--navy);
+  cursor: pointer;
+}
+
+.done__cancel {
+  position: absolute;
+  left: 516px;
+  top: 690px;
+  width: 240px;
+  height: 56px;
+  border: 1.5px solid #C9DAF5;
+  background: none;
+  color: var(--navy);
+}
+
+.modal {
+  position: absolute;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(7, 24, 63, 0.55);
+}
+
+.mini-map .room__tag {
+  font-size: 7.5px;
+}
+
+/* course field: type or pick */
+.combo { position: relative; }
+
+.combo__list {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 20;
+  max-height: 230px;
+  margin: 0;
+  padding: 6px;
+  overflow-y: auto;
+  list-style: none;
+  border: 1px solid #DDE8FA;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 12px 28px rgba(10, 34, 80, 0.16);
+}
+
+.combo__list[hidden] { display: none; }
+
+.combo__group {
+  padding: 8px 8px 4px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.combo__item {
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--navy);
+  cursor: pointer;
+}
+
+.combo__item small {
+  display: block;
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.combo__item:hover,
+.combo__item--active { background: #EAF2FF; }
+
+.combo__note {
+  padding: 8px 10px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* drop-down arrows sit a comfortable distance from the edge */
+select.form__input {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 44px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'%3E%3Cpath d='M1.5 1.5 7 7l5.5-5.5' fill='none' stroke='%230A2250' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 18px center;
+  background-size: 14px 9px;
+  cursor: pointer;
+}

@@ -30,24 +30,34 @@ function rememberReleased(slot) {
 function slotFromEntry(entry, key, start, end) {
   return {
     id: entry.id + "-" + key,
-    room: entry.room, owner: entry.email,
-    professor: entry.professor, subject: entry.subject,
-    course: entry.course, year: entry.year, section: entry.section,
-    start, end,
+    room: entry.room,
+    owner: entry.email,
+    professor: entry.professor,
+    subject: entry.subject,
+    course: entry.course,
+    year: entry.year,
+    section: entry.section,
+    start,
+    end,
     createdAt: start,
     checkedIn: false,
     source: "admin",
-    scheduleId: entry.id
+    scheduleId: entry.id,
   };
 }
 
 function syncScheduleSlots() {
+  if (API.live) {
+    return 0;
+  }
   const today = new Date(dateKey(Date.now()) + "T00:00:00");
   let added = 0;
 
   schedule.forEach((entry) => {
     const last = new Date(entry.semEnd + "T23:59:00");
-    const first = new Date(Math.max(new Date(entry.semStart + "T00:00:00"), today));
+    const first = new Date(
+      Math.max(new Date(entry.semStart + "T00:00:00"), today),
+    );
 
     for (let d = new Date(first); d <= last; d.setDate(d.getDate() + 1)) {
       if (d.getDay() !== entry.day) {

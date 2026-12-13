@@ -7,6 +7,10 @@ function topbarHtml(crumbId) {
       </div>
       <p id="${crumbId}" class="topbar__crumb"></p>
       <div class="topbar__actions">
+        <button class="help-btn qr-btn" data-scan type="button" aria-label="Scan a room QR code" title="Scan a room QR code">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM20 14v3M14 20h3M20 20h1"/></svg>
+        </button>
+        <button class="help-btn" data-help type="button" aria-label="How to use ACAD Reserve" title="How to use">?</button>
         <div class="profile">
           <span class="profile__avatar"></span>
           <span class="profile__name"></span>
@@ -28,22 +32,15 @@ function updateProfile() {
 function buildMiniMapSvg(floor, chosenRoom) {
   const centerX = 260;
   const centerY = 400;
-  const rooms = FLOOR_ROOMS[floor];
-  const step = (2 * Math.PI) / rooms.length;
   let svg = `<svg width="520" height="760" viewBox="0 0 520 760">`;
 
-  rooms.forEach((room, i) => {
+  svg += ringMarkup(floor, centerX, centerY, 240, 158, 199, (room, path, labelX, labelY) => {
     const state = roomState(room, chosenRoom, viewTime());
-
-    const angle = -Math.PI / 2 + (i + 0.5) * step;
-    const labelX = (centerX + 178.5 * Math.cos(angle)).toFixed(1);
-    const labelY = (centerY + 178.5 * Math.sin(angle)).toFixed(1);
-    const path = ringSegmentPath(centerX, centerY, 215, 142, i, rooms.length);
-
-    svg += `
-      <g class="room room--${state}" data-room="${room}" tabindex="0" role="button" aria-label="Room ${room}, ${state}">
+    return `
+      <g class="room room--${state}${isCourseRoom(room) ? " room--restricted" : ""}" data-room="${room}" tabindex="0" role="button" aria-label="Room ${roomLabel(room)}, ${state}">
+        <title>${roomTitle(room)}</title>
         <path d="${path}"/>
-        <text x="${labelX}" y="${labelY}">${room}</text>
+        ${roomSvgText(room, labelX, labelY)}
       </g>`;
   });
 
@@ -65,14 +62,15 @@ function renderReserve() {
 
   updateProfile();
   document.getElementById("reserve-crumb").textContent =
-    `ACAD Building  ›  Floor ${floor}  ›  Room ${room}`;
+    `ACAD Building  ›  Floor ${floor}  ›  Room ${roomLabel(room)}`;
   document.getElementById("mini-title").textContent = `Floor ${floor}`;
-  document.getElementById("mini-room").textContent = room;
+  document.getElementById("mini-room").textContent = roomLabel(room);
   document.getElementById("mini-map").innerHTML = buildMiniMapSvg(floor, room);
-  document.getElementById("form-title").textContent = `Reserve Room ${room}`;
+  document.getElementById("form-title").textContent = `Reserve Room ${roomLabel(room)}`;
   document.getElementById("form-sub").textContent = `Floor ${floor} · ACAD Building · ${today}`;
-  document.getElementById("notice-room").textContent = `Room ${room}`;
+  document.getElementById("notice-room").textContent = `Room ${roomLabel(room)}`;
 
+  initCourseCombo();
   ["f-professor", "f-subject", "f-course", "f-section", "f-time-in", "f-time-out"].forEach((id) => {
     document.getElementById(id).value = "";
   });
@@ -80,10 +78,10 @@ function renderReserve() {
   document.getElementById("f-date").value = dateKey(viewTime());
   document.getElementById("f-date").min = dateKey(Date.now());
   document.getElementById("reserve-error").textContent = "";
+  wantedTimeIn = "";
   if (viewAt !== null) {
     const d = new Date(viewAt);
-    document.getElementById("f-time-in").value =
-      String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+    wantedTimeIn = hhmmOfMinutes(Math.floor((d.getHours() * 60 + d.getMinutes()) / SLOT_MINUTES) * SLOT_MINUTES);
   }
   prefillReserveForm(room);
   showBookedTimes();
@@ -94,7 +92,7 @@ function renderReserve() {
    1. The professor's name and last-used course, year and section come back
       by themselves (they are remembered for each email).
    2. If the professor already has a class in this room (for example from the
-      coordinator's schedule file), the subject and times are filled in too.
+      coordinator's schedule file), the subject, course, year and section are filled in too.
    Only empty fields are filled, so nothing the professor typed is lost.
    ========================================================== */
 const PROFILE_KEY = "acadReserveProfiles";
@@ -126,6 +124,105 @@ function myClassInRoom(room) {
     .sort((a, b) => a.start - b.start)[0] || null;
 }
 
+// ---- Course field: type it, or pick from the list. Typing searches the list, also with small typos. ----
+const COURSE_FLAT = COURSE_OPTIONS.flatMap(([college, names]) => names.map((name) => ({ name, college })));
+
+function editDistance(a, b) {
+  const row = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    let prev = row[0];
+    row[0] = i;
+    for (let j = 1; j <= b.length; j++) {
+      const keep = row[j];
+      row[j] = Math.min(row[j] + 1, row[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1));
+      prev = keep;
+    }
+  }
+  return row[b.length];
+}
+
+// How well a course name matches what was typed (0 = not at all). Handles words, initials (bsit) and typos.
+function courseScore(course, query) {
+  const name = course.name.toLowerCase();
+  const words = name.split(/[^a-z0-9]+/).filter(Boolean);
+  const rest = words.slice(1).map((w) => w[0]).join("");
+  const initials = [words.map((w) => w[0]).join(""), words[0] + rest, rest];
+  if (name === query) return 200;
+  if ((query.length >= 3 || words.some((w) => w.startsWith(query))) && name.includes(query)) return 150 - name.indexOf(query);
+  const squeezed = query.replace(/\s+/g, "");
+  if (squeezed.length >= 2 && initials.some((i) => i.startsWith(squeezed))) return 120;
+  const tokens = query.split(/\s+/).filter(Boolean);
+  let total = 0;
+  for (const token of tokens) {
+    if (words.some((w) => w.startsWith(token))) { total += 40; continue; }
+    const close = words.some((w) => token.length >= 3 && editDistance(token, w.slice(0, token.length + 1)) <= Math.floor(token.length / 4) + 1);
+    if (!close) return 0;
+    total += 20;
+  }
+  return total;
+}
+
+function initCourseCombo() {
+  const input = document.getElementById("f-course");
+  const list = document.getElementById("course-list");
+  if (!input || input.dataset.ready) return;
+  input.dataset.ready = "1";
+  let shown = [];
+  let active = -1;
+
+  function render() {
+    const query = input.value.trim().toLowerCase();
+    shown = query
+      ? COURSE_FLAT.map((c) => ({ c, s: courseScore(c, query) })).filter((x) => x.s > 0).sort((x, y) => y.s - x.s).map((x) => x.c)
+      : COURSE_FLAT;
+    if (query) {
+      // when something matches well, leave out the loose "looks similar" results
+      const best = shown.length ? Math.max(...shown.map((c) => courseScore(c, query))) : 0;
+      shown = shown.filter((c) => best < 40 || courseScore(c, query) >= 40).slice(0, 8);
+    }
+    active = -1;
+    let html = "";
+    let lastCollege = "";
+    shown.forEach((course, i) => {
+      if (!query && course.college !== lastCollege) {
+        lastCollege = course.college;
+        html += `<li class="combo__group">${course.college}</li>`;
+      }
+      html += `<li class="combo__item" data-i="${i}">${course.name}${query ? `<small>${course.college}</small>` : ""}</li>`;
+    });
+    if (query && !shown.length) html = `<li class="combo__note">No match. "${input.value.trim()}" will be used as you typed it.</li>`;
+    list.innerHTML = html;
+    list.hidden = false;
+  }
+
+  function choose(i) {
+    input.value = shown[i].name;
+    list.hidden = true;
+  }
+
+  function highlight() {
+    list.querySelectorAll(".combo__item").forEach((el) => el.classList.toggle("combo__item--active", Number(el.dataset.i) === active));
+    const el = list.querySelector(".combo__item--active");
+    if (el) el.scrollIntoView({ block: "nearest" });
+  }
+
+  input.addEventListener("focus", render);
+  input.addEventListener("input", render);
+  input.addEventListener("blur", () => { list.hidden = true; });
+  input.addEventListener("keydown", (e) => {
+    if (list.hidden && (e.key === "ArrowDown")) render();
+    if (e.key === "ArrowDown") { active = Math.min(active + 1, shown.length - 1); highlight(); e.preventDefault(); }
+    else if (e.key === "ArrowUp") { active = Math.max(active - 1, 0); highlight(); e.preventDefault(); }
+    else if (e.key === "Enter" && active >= 0) { choose(active); e.preventDefault(); }
+    else if (e.key === "Escape") { list.hidden = true; }
+  });
+  list.addEventListener("mousedown", (e) => {
+    const item = e.target.closest(".combo__item");
+    if (item) choose(Number(item.dataset.i));
+    e.preventDefault();
+  });
+}
+
 function fillIfEmpty(id, value) {
   const el = document.getElementById(id);
   if (el && !el.value && value && value !== "-") {
@@ -149,9 +246,6 @@ function prefillReserveForm(room) {
     fillIfEmpty("f-course", own.course);
     fillIfEmpty("f-year", own.year);
     fillIfEmpty("f-section", own.section);
-    fillIfEmpty("f-date", dateKey(own.start));
-    fillIfEmpty("f-time-in", hhmm(own.start));
-    fillIfEmpty("f-time-out", hhmm(own.end));
   } else {
     fillIfEmpty("f-course", saved.course);
     fillIfEmpty("f-year", saved.year);
@@ -163,6 +257,99 @@ function timeOn(dateText, timeText) {
   return new Date(dateText + "T" + timeText + ":00").getTime();
 }
 
+/* ==========================================================
+   TIME IN / TIME OUT IN 30-MINUTE SLOTS
+   Classes are not all the same length (1 hour, 1.5 hours, 3 hours...), so
+   the professor picks any start and any end in 30-minute steps. Slots that
+   are taken, planned by the admin schedule, or already past cannot be
+   picked, and the time out list stops at the next taken slot.
+   ========================================================== */
+let wantedTimeIn = ""; // "HH:MM" to pre-select when the form opens at a chosen time
+
+function hhmmOfMinutes(total) {
+  return String(Math.floor(total / 60)).padStart(2, "0") + ":" + String(total % 60).padStart(2, "0");
+}
+
+function minutesOfHhmm(text) {
+  const [h, m] = text.split(":").map(Number);
+  return h * 60 + m;
+}
+
+function clockLabel(hhmmText) {
+  const t = formatClock(timeOn("2000-01-01", hhmmText));
+  return `${t.text} ${t.period}`;
+}
+
+// Is the 30-minute slot that starts at this time taken or past?
+function slotTaken(minutes, room, dateText) {
+  const start = timeOn(dateText, hhmmOfMinutes(minutes));
+  const end = start + SLOT_MINUTES * MINUTE;
+  return end <= Date.now() || Boolean(room && (findConflict(room, start, end) || plannedClass(room, start, end)));
+}
+
+function fillSelect(select, options, chosen, placeholder) {
+  select.innerHTML = `<option value="">${placeholder}</option>` +
+    options.map((value) => `<option value="${value}">${clockLabel(value)}</option>`).join("");
+  select.value = options.includes(chosen) ? chosen : "";
+}
+
+function renderTimeSelects() {
+  const dateText = document.getElementById("f-date").value;
+  const inSelect = document.getElementById("f-time-in");
+  const outSelect = document.getElementById("f-time-out");
+
+  if (!dateText) {
+    fillSelect(inSelect, [], "", "Pick a date first");
+    fillSelect(outSelect, [], "", "Pick a date first");
+    return;
+  }
+
+  const first = DAY_START_HOUR * 60;
+  const last = DAY_END_HOUR * 60;
+  const starts = [];
+  for (let m = first; m < last; m += SLOT_MINUTES) {
+    if (!slotTaken(m, selectedRoom, dateText)) {
+      starts.push(hhmmOfMinutes(m));
+    }
+  }
+
+  const chosenIn = inSelect.value || wantedTimeIn;
+  wantedTimeIn = "";
+  fillSelect(inSelect, starts, chosenIn, "Select time in");
+
+  // time out: every 30 minutes after the start, until the next taken slot or the end of the day
+  const ends = [];
+  if (inSelect.value) {
+    for (let m = minutesOfHhmm(inSelect.value) + SLOT_MINUTES; m <= last; m += SLOT_MINUTES) {
+      ends.push(hhmmOfMinutes(m));
+      if (m < last && slotTaken(m, selectedRoom, dateText)) {
+        break;
+      }
+    }
+  }
+  fillSelect(outSelect, ends, outSelect.value, inSelect.value ? "Select time out" : "Pick time in first");
+}
+
+// The free time of the chosen room on the chosen day, as ranges
+function freeRangesText(dateText) {
+  if (!selectedRoom || !dateText) {
+    return "";
+  }
+  const ranges = [];
+  let from = null;
+  for (let m = DAY_START_HOUR * 60; m <= DAY_END_HOUR * 60; m += SLOT_MINUTES) {
+    const free = m < DAY_END_HOUR * 60 && !slotTaken(m, selectedRoom, dateText);
+    if (free && from === null) {
+      from = m;
+    }
+    if (!free && from !== null) {
+      ranges.push(`${clockLabel(hhmmOfMinutes(from))} – ${clockLabel(hhmmOfMinutes(m))}`);
+      from = null;
+    }
+  }
+  return ranges.length ? ranges.join("  ·  ") : "";
+}
+
 function showBookedTimes() {
   const line = document.getElementById("booked-times");
   const dateText = document.getElementById("f-date").value;
@@ -170,11 +357,15 @@ function showBookedTimes() {
     ? slotsOn(selectedRoom, dateText).map((s) => formatRange(s.start, s.end))
     : [];
 
+  renderTimeSelects();
+
   line.hidden = booked.length === 0;
   line.textContent = booked.length
-    ? `Already booked on this day: ${booked.join("  ·  ")}. Choose a different time.`
+    ? `Already booked on this day: ${booked.join("  ·  ")}. Free: ${freeRangesText(dateText) || "nothing left"}.`
     : "";
 }
+
+document.getElementById("f-time-in").addEventListener("change", renderTimeSelects);
 
 function saveReservation() {
   const room = selectedRoom;
@@ -190,8 +381,12 @@ function saveReservation() {
   const timeIn = read("f-time-in");
   const timeOut = read("f-time-out");
 
-  if (!professor || !subject || !course || !year || !section || !date || !timeIn || !timeOut) {
+  if (!professor || !subject || !course || !year || !section || !date) {
     error.textContent = "Please fill in every field before saving.";
+    return;
+  }
+  if (!timeIn || !timeOut) {
+    error.textContent = "Please choose a time in and a time out.";
     return;
   }
 
@@ -206,15 +401,16 @@ function saveReservation() {
     error.textContent = "That time has already passed. Please choose a later time.";
     return;
   }
-  if (isCourseRoom(room)) {
-    error.textContent = "This room is reserved for a course and can't be booked.";
+  const allowed = roomAllows(room);
+  if (!allowed.ok) {
+    error.textContent = allowed.message;
     return;
   }
 
   const clash = findConflict(room, start, end);
   if (clash) {
     error.textContent =
-      `Room ${room} is already booked ${formatRange(clash.start, clash.end)}. ` +
+      `Room ${roomLabel(room)} is already booked ${formatRange(clash.start, clash.end)}. ` +
       `Choose a different time, for example from ${clockText(clash.end)} onward.`;
     return;
   }
@@ -222,8 +418,38 @@ function saveReservation() {
   const planned = plannedClass(room, start, end);
   if (planned) {
     error.textContent =
-      `Room ${room} is planned for ${planned.professor} (${planned.subject}) every ${DAY_NAMES[planned.day]}, ` +
+      `Room ${roomLabel(room)} is planned for ${planned.professor} (${planned.subject}) every ${DAY_NAMES[planned.day]}, ` +
       `${formatRange(timeOn(date, planned.timeIn), timeOn(date, planned.timeOut))}. Choose a different time.`;
+    return;
+  }
+
+  const hours = (end - start) / (60 * MINUTE);
+  if (hours > bookingRules.maxHours) {
+    error.textContent =
+      `One reservation can be at most ${bookingRules.maxHours} hour${bookingRules.maxHours === 1 ? "" : "s"}. ` +
+      "Reserve each class on its own.";
+    return;
+  }
+
+  const myHandMade = ownSlots().filter((s) => s.source === "manual");
+  if (myHandMade.length >= bookingRules.maxActiveBookings) {
+    error.textContent =
+      `You can hold at most ${bookingRules.maxActiveBookings} reservations at once. ` +
+      "Cancel one, or wait until one ends.";
+    return;
+  }
+
+  // A class cannot be extended: no booking that starts right when your running class ends
+  const running = ownSlots().find((s) => s.room === room && s.start <= Date.now() && Date.now() < s.end);
+  if (running && start <= running.end) {
+    error.textContent =
+      `Your class in Room ${roomLabel(room)} is still running until ${clockText(running.end)}. ` +
+      "A class can't be extended. Book the next class after it ends.";
+    return;
+  }
+
+  if (API.live) {
+    liveReserve({ room, professor, subject, course, year, section, date, timeIn, timeOut }, error);
     return;
   }
 
@@ -273,11 +499,11 @@ function renderConfirmed() {
   updateProfile();
 
   document.getElementById("done-crumb").textContent =
-    `ACAD Building  ›  Floor ${floor}  ›  Room ${room}  ›  Confirmed`;
-  document.getElementById("ticket-title").textContent = `Room ${room} is yours`;
+    `ACAD Building  ›  Floor ${floor}  ›  Room ${roomLabel(room)}  ›  Confirmed`;
+  document.getElementById("ticket-title").textContent = `Room ${roomLabel(room)} is yours`;
   document.getElementById("ticket-release").textContent = clockText(r.end);
   document.getElementById("ticket-release-text").textContent =
-    `Tap "On class" within ${CHECK_IN_GRACE_MINUTES} minutes of your start time, or Room ${room} is released. It reopens automatically at your time out.`;
+    `Tap "On class" within ${CHECK_IN_GRACE_MINUTES} minutes of your start time, or Room ${roomLabel(room)} is released. It reopens automatically at your time out.`;
   document.getElementById("ticket-barcode").innerHTML =
     buildBarcodeHtml([3, 1, 4, 2, 1, 3, 2, 4, 1, 2, 3, 1, 4, 2, 1, 3, 2, 1, 3, 2]);
 
@@ -288,7 +514,7 @@ function renderConfirmed() {
   document.getElementById("t-section").textContent = r.section;
   document.getElementById("t-in").textContent = clockText(r.start);
   document.getElementById("t-out").textContent = clockText(r.end);
-  document.getElementById("t-room").textContent = `${room} · Floor ${floor}`;
+  document.getElementById("t-room").textContent = `${roomLabel(room)} · Floor ${floor}`;
 
   seatFloor = floor;
 }
@@ -310,7 +536,11 @@ function activeScreen() {
   return active ? active.id.replace("screen-", "") : "";
 }
 
-function cancelSlot(slot) {
+function cancelSlot(slot, early = false) {
+  if (API.live) {
+    liveCancel(slot, early);
+    return;
+  }
   slots = slots.filter((s) => s.id !== slot.id);
   rememberReleased(slot);
   syncScheduleSlots();
@@ -325,7 +555,26 @@ function cancelSlot(slot) {
     seatFloor = getFloor(slot.room);
     goTo("map");
   }
-  showToast(`Room ${slot.room} reservation cancelled. The room is available again.`);
+  showToast(early
+    ? `Class ended early. Room ${roomLabel(slot.room)} is vacant again.`
+    : `Room ${roomLabel(slot.room)} reservation cancelled. The room is available again.`);
+}
+
+// A professor can finish early and give the room back. Nobody can make a class longer.
+function openEndEarlyModal(slotId) {
+  const slot = slots.find((s) => s.id === slotId);
+
+  if (!slot || !isMine(slot)) {
+    return;
+  }
+
+  openConfirm(
+    `End your class in Room ${roomLabel(slot.room)} now?`,
+    `The room becomes vacant right away, so other professors can reserve it for the rest of the time ` +
+      `(until ${clockText(slot.end)}). This can't be undone.`,
+    "Yes, end class",
+    () => cancelSlot(slot, true)
+  );
 }
 
 function openCancelModal(slotId) {
@@ -336,9 +585,9 @@ function openCancelModal(slotId) {
   }
 
   openConfirm(
-    `Cancel Room ${slot.room}?`,
+    `Cancel Room ${roomLabel(slot.room)}?`,
     `Your reservation (${dayLabel(slot.start)}, ${formatRange(slot.start, slot.end)}) will be removed and ` +
-      `other professors will be able to reserve Room ${slot.room} for that time.`,
+      `other professors will be able to reserve Room ${roomLabel(slot.room)} for that time.`,
     "Yes, cancel it",
     () => cancelSlot(slot)
   );
@@ -375,6 +624,11 @@ document.addEventListener("click", (event) => {
   if (trigger) {
     openCancelModal(trigger.dataset.cancelSlot);
   }
+
+  const endButton = event.target.closest("[data-end-slot]");
+  if (endButton) {
+    openEndEarlyModal(endButton.dataset.endSlot);
+  }
 });
 
 document.getElementById("ticket-cancel").addEventListener("click", () => {
@@ -399,6 +653,10 @@ function checkIn(slotId) {
   if (!slot || !isMine(slot)) {
     return;
   }
+  if (API.live) {
+    liveCheckIn(slot);
+    return;
+  }
 
   slot.checkedIn = true;
   saveSlots();
@@ -409,7 +667,7 @@ function checkIn(slotId) {
   } else {
     renderSeatMap();
   }
-  showToast(`On class. Room ${slot.room} is yours until ${clockText(slot.end)}.`);
+  showToast(`On class. Room ${roomLabel(slot.room)} is yours until ${clockText(slot.end)}.`);
 }
 
 document.addEventListener("click", (event) => {
@@ -445,3 +703,26 @@ document.addEventListener("click", (event) => {
 document.getElementById("stat-floors").textContent = TOTAL_FLOORS;
 document.getElementById("stat-rooms").textContent = TOTAL_ROOMS;
 document.getElementById("chip-floors").textContent = `${TOTAL_FLOORS} floors · ${TOTAL_ROOMS} classrooms`;
+
+
+/* ---------- help panel (the ? button) ---------- */
+function setHelp(open) {
+  document.getElementById("help-modal").hidden = !open;
+  if (open) {
+    document.getElementById("help-close").focus();
+  }
+}
+
+document.addEventListener("click", (event) => {
+  if (event.target.closest("[data-help]")) {
+    setHelp(true);
+  } else if (event.target.id === "help-close" || event.target.id === "help-modal") {
+    setHelp(false);
+  }
+});
+
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && !document.getElementById("help-modal").hidden) {
+    setHelp(false);
+  }
+});

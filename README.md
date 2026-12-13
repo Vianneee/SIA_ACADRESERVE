@@ -11,7 +11,7 @@ public/                  everything the browser loads (the frontend)
   vendor/                third-party libraries (QR code, Excel reader)
   js/                    our code, loaded in this order by index.html
     core.js             layout scaling, welcome and login screens, navigation
-    auth.js             email + PIN login
+    auth.js             register (email + one-time PIN + password), log in, reset password
     state.js            reservation data, helpers, course rooms
     seatmap.js          profile, seat map, reminders, room popup, live timer
     reservation.js      reserve form (with auto-fill), confirmation, cancel, check-in

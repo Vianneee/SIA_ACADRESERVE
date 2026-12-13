@@ -1,0 +1,144 @@
+/* ==========================================================
+   Base: colors, reset, the 1440x900 stage, screen switching, buttons and the logo
+   ========================================================== */
+
+:root {
+  --navy: #0A2250;
+  --blue: #1F5FD0;
+  --yellow: #FFC93C;
+  --white: #FFFFFF;
+  --muted: #5B7099;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+  background: #07183F;
+  font-family: "Inter", system-ui, sans-serif;
+}
+
+#stage {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1440px;
+  height: 900px;
+  transform-origin: 0 0;
+  overflow: hidden;
+}
+
+.screen {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(10px);
+  transition: opacity 0.25s ease, transform 0.25s ease, visibility 0.25s;
+}
+
+.screen.active {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+}
+
+.btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 14px;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+
+.btn:hover {
+  transform: translateY(-2px);
+}
+
+.btn:focus-visible {
+  outline: 3px solid var(--white);
+  outline-offset: 3px;
+}
+
+.btn--yellow {
+  background: var(--yellow);
+  color: var(--navy);
+}
+
+#screen-welcome {
+  background: linear-gradient(90deg, #07183F 0%, #12408F 100%);
+  color: var(--white);
+}
+
+.welcome__glow {
+  position: absolute;
+  left: 620px;
+  top: 30px;
+  width: 840px;
+  height: 840px;
+  border-radius: 50%;
+  background: #2F6FE0;
+  opacity: 0.12;
+}
+
+.welcome__rings {
+  position: absolute;
+  left: 680px;
+  top: 90px;
+  width: 720px;
+  height: 720px;
+}
+
+.logo {
+  position: absolute;
+  left: 96px;
+  top: 64px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.logo__icon {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  border: 3px solid var(--yellow);
+  border-radius: 50%;
+}
+
+.logo__icon::after {
+  content: "";
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--yellow);
+}
+
+.logo__text {
+  font-size: 21px;
+  font-weight: 700;
+}
+
+.welcome__eyebrow {
+  position: absolute;
+  left: 96px;
+  top: 210px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  color: var(--yellow);
+}

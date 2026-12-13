@@ -28,6 +28,10 @@ function addNotice(email, text) {
 }
 
 function showNoticesFor(email) {
+  if (API.live) {
+    liveShowNotices();
+    return;
+  }
   const mine = notices.filter((notice) => notice.email === email);
   if (!mine.length) {
     return;
@@ -44,7 +48,10 @@ function takeOverFromManual(clash, newOwner) {
   }
   slots = slots.filter((slot) => slot.id !== clash.id);
   if (clash.owner !== newOwner) {
-    addNotice(clash.owner, `Your reservation in Room ${clash.room} (${dayLabel(clash.start)}, ${formatRange(clash.start, clash.end)}) was cancelled because the admin posted a class for that time.`);
+    addNotice(
+      clash.owner,
+      `Your reservation in Room ${roomLabel(clash.room)} (${dayLabel(clash.start)}, ${formatRange(clash.start, clash.end)}) was cancelled because the admin posted a class for that time.`,
+    );
   }
   return true;
 }
@@ -54,13 +61,22 @@ function plannedClass(room, start, end) {
   const key = dateKey(start);
   const day = new Date(start).getDay();
 
-  return schedule.find((entry) => {
-    if (entry.room !== room || entry.day !== day || key < entry.semStart || key > entry.semEnd) {
-      return false;
-    }
-    if (released.includes(entry.id + "-" + key)) {
-      return false;
-    }
-    return start < timeOn(key, entry.timeOut) && end > timeOn(key, entry.timeIn);
-  }) || null;
+  return (
+    schedule.find((entry) => {
+      if (
+        entry.room !== room ||
+        entry.day !== day ||
+        key < entry.semStart ||
+        key > entry.semEnd
+      ) {
+        return false;
+      }
+      if (released.includes(entry.id + "-" + key)) {
+        return false;
+      }
+      return (
+        start < timeOn(key, entry.timeOut) && end > timeOn(key, entry.timeIn)
+      );
+    }) || null
+  );
 }

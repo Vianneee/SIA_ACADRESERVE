@@ -1,0 +1,127 @@
+/* ==========================================================
+   Top bar shared by the signed-in screens: logo, crumbs, help and QR buttons, profile, log out
+   ========================================================== */
+
+.topbar .logo {
+  left: 40px;
+  top: 18px;
+}
+
+.logo--dark .logo__text {
+  color: var(--navy);
+}
+
+.logo--dark .logo__icon::after {
+  background: var(--blue);
+}
+
+.topbar__crumb {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 30px;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--muted);
+  white-space: pre;
+}
+
+.topbar__actions {
+  position: absolute;
+  right: 40px;
+  top: 16px;
+  display: flex;
+  gap: 14px;
+}
+
+.profile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 44px;
+  padding: 0 16px 0 8px;
+  border-radius: 24px;
+  background: #F4F8FF;
+}
+
+.profile__avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--blue);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--white);
+}
+
+.profile__name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--navy);
+  white-space: nowrap;
+}
+
+.logout {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 18px;
+  border: 1.5px solid #C9DAF5;
+  border-radius: 12px;
+  background: none;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--navy);
+  cursor: pointer;
+}
+
+.logout span {
+  font-weight: 700;
+  color: var(--blue);
+}
+
+.logout:hover {
+  background: #F4F8FF;
+}
+
+.map-label {
+  position: absolute;
+  left: 40px;
+  top: 104px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  color: var(--muted);
+}
+
+.logo__icon {
+  flex: none;
+}
+
+/* ----- help button and panel ----- */
+.help-btn {
+  width: 44px;
+  height: 44px;
+  border: 1.5px solid #C9DAF5;
+  border-radius: 50%;
+  background: none;
+  font-family: inherit;
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--navy);
+  cursor: pointer;
+}
+
+.help-btn:hover {
+  background: #FFC93C;
+  border-color: #FFC93C;
+}
+
+/* QR scan button and panel */
+.qr-btn { display: inline-flex; align-items: center; justify-content: center; }

@@ -1,0 +1,647 @@
+/* ==========================================================
+   Phones and small screens (up to 820 px wide). All phone rules are together here.
+   ========================================================== */
+
+@media (max-width: 820px) {
+  html,
+  body {
+    height: auto;
+    overflow: auto;
+    background: #F3F7FE;
+  }
+
+  #stage {
+    position: relative;
+    width: 100%;
+    height: auto;
+    min-height: 100vh;
+    transform: none !important;
+    overflow: visible;
+  }
+
+  .screen {
+    position: relative;
+    inset: auto;
+    display: none;
+    min-height: 100vh;
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+    transition: none;
+  }
+
+  .screen.active {
+    display: block;
+    animation: screen-in 0.25s ease;
+  }
+
+  @keyframes screen-in {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: none; }
+  }
+
+  .modal,
+  .toast {
+    position: fixed;
+  }
+
+  .modal__box {
+    width: calc(100% - 32px);
+    padding: 24px;
+  }
+
+  .toast {
+    bottom: 20px;
+    max-width: calc(100% - 32px);
+    white-space: normal;
+    text-align: center;
+  }
+
+  /* ----- top bar ----- */
+  .topbar {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    height: auto;
+    padding: 12px 16px;
+  }
+
+  .topbar .logo {
+    position: static;
+  }
+
+  .topbar .logo__text {
+    font-size: 17px;
+  }
+
+  .topbar__crumb {
+    display: none;
+  }
+
+  .topbar__actions {
+    position: static;
+    gap: 8px;
+  }
+
+  .profile {
+    padding-right: 8px;
+  }
+
+  .profile__name {
+    display: none;
+  }
+
+  .logout,
+  .schedule-btn {
+    height: 40px;
+    padding: 0 12px;
+    font-size: 13px;
+  }
+
+  /* ----- welcome ----- */
+  #screen-welcome {
+    display: none;
+    padding: 24px 20px 40px;
+  }
+
+  #screen-welcome.active {
+    display: block;
+  }
+
+  #screen-welcome > * {
+    position: static;
+  }
+
+  .welcome__glow,
+  .chip {
+    display: none;
+  }
+
+  .welcome__rings {
+    width: 100%;
+    max-width: 320px;
+    height: auto;
+    margin: 24px auto;
+  }
+
+  .welcome__rings svg {
+    width: 100%;
+    height: auto;
+  }
+
+  .logo {
+    margin-bottom: 28px;
+  }
+
+  .welcome__title {
+    width: auto;
+    margin: 12px 0 16px;
+    font-size: 36px;
+    line-height: 42px;
+  }
+
+  .welcome__text {
+    width: auto;
+    font-size: 16px;
+    line-height: 24px;
+  }
+
+  .welcome__start {
+    width: 100%;
+    margin-top: 24px;
+  }
+
+  .welcome__stats {
+    gap: 28px;
+    margin-top: 28px;
+  }
+
+  /* ----- log in + PIN ----- */
+  .login.active {
+    display: block;
+  }
+
+  .login__left {
+    position: relative;
+    width: 100%;
+    height: auto;
+    padding: 24px 20px;
+  }
+
+  .login__left .logo {
+    position: static;
+    margin: 0;
+  }
+
+  .login__rings,
+  .login__glow,
+  .login__sub {
+    display: none;
+  }
+
+  .login__title {
+    position: static;
+    width: auto;
+    margin-top: 16px;
+    font-size: 24px;
+    line-height: 30px;
+  }
+
+  .login__back,
+  .login__hint,
+  .login__demo {
+    position: static;
+    display: block;
+    padding: 16px 20px 0;
+  }
+
+  .pass {
+    position: relative;
+    left: auto;
+    top: auto;
+    width: auto;
+    height: auto;
+    margin: 16px 16px 0;
+  }
+
+  .pass__notch,
+  .pass__stub::before,
+  .stub__barcode {
+    display: none;
+  }
+
+  .pass__main {
+    position: relative;
+    left: auto;
+    top: auto;
+    width: auto;
+    padding: 24px 20px;
+  }
+
+  .pass__title,
+  .pass__text,
+  .field,
+  .pass__button,
+  .pass__note,
+  .pass__error,
+  .pin-boxes,
+  .pass__row {
+    position: static;
+    width: auto;
+    margin-top: 14px;
+  }
+
+  .pass__title {
+    margin-top: 16px;
+    font-size: 26px;
+    white-space: normal;
+  }
+
+  .field__input {
+    width: 100%;
+  }
+
+  .pass__button {
+    width: 100%;
+  }
+
+  .pin-boxes {
+    gap: 8px;
+  }
+
+  .pin-box {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+    height: 56px;
+    font-size: 22px;
+  }
+
+  .pass__row {
+    display: flex;
+  }
+
+  .pass__stub {
+    position: relative;
+    left: auto;
+    width: auto;
+    height: auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 20px;
+    border-radius: 0 0 28px 28px;
+  }
+
+  .stub__brand,
+  .stub__block {
+    position: static;
+  }
+
+  .stub__brand strong {
+    font-size: 26px;
+    line-height: 30px;
+  }
+
+  .stub__brand span,
+  .stub__block--gate {
+    display: none;
+  }
+
+  .stub__block strong,
+  .stub__block--rooms strong {
+    font-size: 20px;
+    line-height: 24px;
+  }
+
+  .pass {
+    display: flex;
+    flex-direction: column-reverse;
+  }
+
+  /* ----- seat map ----- */
+  #screen-map.active {
+    display: flex;
+    flex-direction: column;
+    padding-bottom: 24px;
+  }
+
+  #screen-map > * {
+    position: static;
+    margin: 0 16px 16px;
+  }
+
+  #screen-map > .topbar {
+    margin: 0 0 16px;
+    order: 0;
+  }
+
+  .map-label { order: 1; margin-bottom: 8px !important; }
+  .floor-tabs { order: 2; flex-direction: row; width: auto; gap: 8px; }
+  .map-card { order: 3; width: auto; height: auto; padding: 16px 8px 8px; }
+  .selection { order: 4; width: auto; height: auto; }
+  .status { order: 5; width: auto; height: auto; }
+  .reminder { order: 6; width: auto; height: auto; }
+  .legend { order: 7; width: auto; height: auto; }
+  .tip { order: 8; width: auto; height: auto; }
+
+  .floor-tab {
+    flex: 1;
+    flex-direction: column;
+    gap: 6px;
+    width: auto;
+    height: auto;
+    padding: 12px 6px;
+    text-align: center;
+  }
+
+  .floor-tab__count {
+    font-size: 11px;
+  }
+
+  .map-card__title {
+    position: static;
+    padding-left: 8px;
+  }
+
+  .map-card__sub {
+    position: static;
+    margin: 4px 0 8px 8px;
+    max-width: none;
+  }
+
+  #map-svg {
+    position: relative;
+    inset: auto;
+  }
+
+  #map-svg svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .popup {
+    width: 210px;
+  }
+
+  .selection {
+    padding-bottom: 24px;
+  }
+
+  .selection .btn {
+    position: static;
+    width: 100%;
+    margin-top: 16px;
+  }
+
+  .status__bar {
+    position: static;
+    width: 100%;
+    margin-top: 14px;
+  }
+
+  .legend {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px 12px;
+  }
+
+  .legend__title {
+    grid-column: 1 / -1;
+  }
+
+  .legend__row {
+    margin-bottom: 8px;
+    font-size: 13px;
+  }
+
+  /* ----- reserve form ----- */
+  .mini-card {
+    display: none;
+  }
+
+  .form-card {
+    position: relative;
+    left: auto;
+    top: auto;
+    width: auto;
+    height: auto;
+    margin: 0 16px 24px;
+  }
+
+  .form {
+    position: static;
+    width: auto;
+    padding: 24px 20px;
+  }
+
+  .form__head h1 {
+    font-size: 28px;
+    line-height: 34px;
+  }
+
+  .form__row {
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .form__row label {
+    width: 100% !important;
+  }
+
+  .form__buttons {
+    flex-direction: column;
+  }
+
+  .form__save,
+  .form__cancel {
+    width: 100%;
+  }
+
+  /* ----- ticket ----- */
+  .ticket {
+    position: relative;
+    left: auto;
+    top: auto;
+    width: auto;
+    height: auto;
+    margin: 16px;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .ticket__notch,
+  .ticket__stub::before,
+  .ticket__barcode {
+    display: none;
+  }
+
+  .ticket__main {
+    position: static;
+    width: auto;
+    padding: 24px 20px;
+  }
+
+  .ticket__main h2 {
+    font-size: 26px;
+    line-height: 32px;
+  }
+
+  .ticket__row {
+    position: static;
+    flex-wrap: wrap;
+    gap: 14px 28px;
+    margin-top: 18px;
+  }
+
+  .ticket__stub {
+    position: static;
+    width: auto;
+    height: auto;
+    padding: 20px;
+    border-radius: 0 0 28px 28px;
+  }
+
+  .ticket__stub small,
+  .ticket__stub strong,
+  .ticket__stub p {
+    position: static;
+    display: block;
+    width: auto;
+  }
+
+  .ticket__stub p {
+    margin-top: 6px;
+  }
+
+  .ticket {
+    flex-direction: column-reverse;
+  }
+
+  .done__back,
+  .done__cancel {
+    position: static;
+    width: calc(100% - 32px);
+    margin: 0 16px 12px;
+  }
+
+  /* ----- admin + my schedule ----- */
+  .admin,
+  .myschedule {
+    position: static;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 0 16px 24px;
+  }
+
+  .admin__left {
+    overflow: visible;
+  }
+
+  .admin__right {
+    overflow: visible;
+  }
+
+  .grid2 {
+    grid-template-columns: 1fr;
+  }
+
+  .panel__buttons {
+    flex-direction: column;
+  }
+
+  .myschedule__head {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .myschedule__head .btn {
+    width: 100%;
+  }
+
+  .item {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .item__delete {
+    width: 100%;
+  }
+
+  .topbar {
+    flex-wrap: wrap;
+  }
+
+  .topbar .logo__text {
+    font-size: 16px;
+    white-space: nowrap;
+  }
+
+  .schedule-btn,
+  .logout {
+    white-space: nowrap;
+  }
+
+  .map-card .room text {
+    font-size: 21px;
+  }
+
+  .svg-title {
+    font-size: 40px;
+  }
+
+  .svg-floor {
+    font-size: 15px;
+  }
+
+  .svg-count {
+    font-size: 16px;
+  }
+
+  .view-at {
+    position: static;
+    flex-wrap: wrap;
+    margin: 0 8px 8px;
+  }
+
+  .admin-map svg {
+    max-width: 100%;
+  }
+
+  .item__actions {
+    width: 100%;
+  }
+
+  .item__actions button {
+    flex: 1;
+  }
+
+  .roompage {
+    position: static;
+    padding: 0 16px 24px;
+  }
+
+  .roompage__card {
+    width: auto;
+  }
+
+  .roompage__buttons {
+    flex-direction: column;
+  }
+
+  .qr-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .roompage__buttons .btn {
+    flex: none;
+    width: 100%;
+  }
+
+  .field--password,
+  .field--college,
+  .field--pw1,
+  .field--pw2 {
+    position: static;
+  }
+
+  .login--signin .field--password {
+    display: block;
+  }
+
+  .help-btn {
+    width: 40px;
+    height: 40px;
+    font-size: 18px;
+  }
+
+  .modal__box--help {
+    width: calc(100% - 32px);
+    max-height: 85%;
+  }
+}

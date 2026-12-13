@@ -4,11 +4,15 @@
    index.html?room=205, which shows that room's page.
    ========================================================== */
 const QR_BASE_KEY = "acadReserveQrBase";
-const scannedFromLink = Number(new URLSearchParams(window.location.search).get("room"));
+const scannedFromLink = Number(
+  new URLSearchParams(window.location.search).get("room"),
+);
 let scannedRoom = allRooms().includes(scannedFromLink) ? scannedFromLink : null;
 
 function defaultSiteAddress() {
-  return window.location.origin === "null" ? window.location.href.split("?")[0] : window.location.origin + window.location.pathname;
+  return window.location.origin === "null"
+    ? window.location.href.split("?")[0]
+    : window.location.origin + window.location.pathname;
 }
 
 function qrBase() {
@@ -37,36 +41,51 @@ function renderQrCodes() {
     input.placeholder = defaultSiteAddress();
   }
   const base = qrBase();
-  const local = /^(file:|http:\/\/(localhost|127\.|192\.168\.|10\.))/.test(base);
+  const local = /^(file:|http:\/\/(localhost|127\.|192\.168\.|10\.))/.test(
+    base,
+  );
 
   warning.hidden = !local;
-  warning.textContent = "This address only works on this computer or your own Wi-Fi. " +
+  warning.textContent =
+    "This address only works on this computer or your own Wi-Fi. " +
     "To scan with any phone, publish the system online and paste its address above.";
 
-  document.getElementById("qr-grid").innerHTML = allRooms().map((room) => `
+  document.getElementById("qr-grid").innerHTML = allRooms()
+    .map(
+      (room) => `
     <div class="qr-card">
       ${qrSvg(room)}
-      <strong>Room ${room}</strong>
-      <span>Floor ${getFloor(room)}${isCourseRoom(room) ? " · " + COURSE_ROOMS[room].course : ""}</span>
-    </div>`).join("");
+      <strong>Room ${roomLabel(room)}</strong>
+      <span>Floor ${getFloor(room)}${roomCollege(room) ? " · " + roomCollege(room) : ""}</span>
+    </div>`,
+    )
+    .join("");
 }
 
 document.getElementById("qr-base").addEventListener("input", () => {
-  localStorage.setItem(QR_BASE_KEY, document.getElementById("qr-base").value.trim());
+  localStorage.setItem(
+    QR_BASE_KEY,
+    document.getElementById("qr-base").value.trim(),
+  );
   renderQrCodes();
 });
 
 // Opens a clean page with every QR code, ready to print and stick on the doors
 document.getElementById("print-qr").addEventListener("click", () => {
-  const cards = allRooms().map((room) => `
-    <div class="card">${qrSvg(room)}<b>Room ${room}</b><span>Floor ${getFloor(room)} · Scan to see if it is free</span></div>`).join("");
+  const cards = allRooms()
+    .map(
+      (room) => `
+    <div class="card">${qrSvg(room)}<b>Room ${roomLabel(room)}</b><span>Floor ${getFloor(room)} · Scan with your phone camera to see if it is free</span></div>`,
+    )
+    .join("");
   const page = window.open("", "_blank");
 
   if (!page) {
     showToast("Please allow pop-ups for this page, then press Print again.");
     return;
   }
-  page.document.write(`<!DOCTYPE html><html><head><title>ACAD Reserve · Room QR codes</title>
+  page.document
+    .write(`<!DOCTYPE html><html><head><title>ACAD Reserve · Room QR codes</title>
     <style>
       body { font-family: Arial, sans-serif; margin: 16px; color: #0A2250; }
       h1 { font-size: 20px; margin: 0 0 12px; }
@@ -82,13 +101,7 @@ document.getElementById("print-qr").addEventListener("click", () => {
 
 /* ---------- the page that opens when a room's QR code is scanned ---------- */
 
-
-
 // One tap: this class takes this room (moved from the planned room if needed)
-
-
-
-
 
 /* ==========================================================
    ROOM SCHEDULE BOARD (opens when a room's QR code is scanned)
@@ -101,12 +114,24 @@ function boardStatus(slot) {
   const now = Date.now();
 
   if (slot.start <= now && now < slot.end) {
+    const word =
+      slot.source === "admin"
+        ? "Occupied"
+        : slot.checkedIn
+          ? "In use"
+          : "Reserved";
     return slot.checkedIn
-      ? { text: "On class", kind: "on" }
-      : { text: `Waiting for the professor · ${formatCountdown(graceDeadline(slot) - now)} left`, kind: "wait" };
+      ? { text: word, kind: "on" }
+      : {
+          text: `${word} · waiting for the professor · ${formatCountdown(graceDeadline(slot) - now)} left`,
+          kind: "wait",
+        };
   }
   if (now < slot.start && slot.start - now <= CHECK_IN_GRACE_MINUTES * MINUTE) {
-    return { text: `Starts in ${formatCountdown(slot.start - now)}`, kind: "soon" };
+    return {
+      text: `Starts in ${formatCountdown(slot.start - now)}`,
+      kind: "soon",
+    };
   }
   if (now < slot.start && dateKey(slot.start) === dateKey(now)) {
     return { text: `Starts in ${formatTimeLeft(slot.start)}`, kind: "later" };
@@ -126,9 +151,11 @@ function renderRoomPage() {
   const status = document.getElementById("room-status");
   const current = currentSlot(room);
 
-  document.getElementById("room-crumb").textContent = `ACAD Building  ›  Floor ${getFloor(room)}  ›  Room ${room}`;
-  document.getElementById("room-title").textContent = `Room ${room}`;
-  document.getElementById("room-floor").textContent = `Floor ${getFloor(room)} · Updates live`;
+  document.getElementById("room-crumb").textContent =
+    `ACAD Building  ›  Floor ${getFloor(room)}  ›  Room ${roomLabel(room)}`;
+  document.getElementById("room-title").textContent = `Room ${roomLabel(room)}`;
+  document.getElementById("room-floor").textContent =
+    `Floor ${getFloor(room)} · Updates live`;
   document.getElementById("room-signin").hidden = signedIn;
   document.getElementById("room-seatmap").hidden = !signedIn;
 
@@ -136,19 +163,24 @@ function renderRoomPage() {
     .filter((slot) => slot.room === room && slot.end > now)
     .sort((a, b) => a.start - b.start);
 
-  if (isCourseRoom(room)) {
-    status.className = "roompage__status roompage__status--course";
-    status.innerHTML = `<strong>Reserved for ${COURSE_ROOMS[room].course}</strong>This room belongs to a course and can't be reserved.`;
-  } else if (current) {
+  if (current) {
     const going = boardStatus(current);
-    status.className = "roompage__status " + (going.kind === "on" ? "roompage__status--busy" : "roompage__status--yours");
-    status.innerHTML = `<strong>${going.text}</strong>${current.professor} · ${current.subject}<br>` +
+    status.className =
+      "roompage__status " +
+      (going.kind === "on"
+        ? "roompage__status--busy"
+        : "roompage__status--yours");
+    status.innerHTML =
+      `<strong>${going.text}</strong>${current.professor} · ${current.subject}<br>` +
       `${classLine(current)} · ${formatRange(current.start, current.end)}`;
   } else {
     const next = upcoming[0];
     status.className = "roompage__status";
-    status.innerHTML = `<strong>Available now</strong>` +
-      (next ? `Next class ${dayLabel(next.start)}, ${formatRange(next.start, next.end)} · ${next.professor}` : "No classes are booked yet.");
+    status.innerHTML =
+      `<strong>Vacant now</strong>` +
+      (next
+        ? `Next class ${dayLabel(next.start)}, ${formatRange(next.start, next.end)} · ${next.professor}`
+        : "No classes are booked yet.");
   }
 
   // Group the upcoming bookings by day
@@ -159,14 +191,15 @@ function renderRoomPage() {
     (days[dateKey(slot.start)] = days[dateKey(slot.start)] || []).push(slot);
   });
 
-  document.getElementById("room-upcoming").innerHTML = isCourseRoom(room)
-    ? `<p class="empty">No schedule to show for a course room.</p>`
-    : shown.length
-      ? Object.keys(days).map((key) => `
+  document.getElementById("room-upcoming").innerHTML = shown.length
+    ? Object.keys(days)
+        .map(
+          (key) => `
           <h3 class="board__day">${dayLabel(days[key][0].start)}</h3>
-          <div class="list">${days[key].map((slot) => {
-            const st = boardStatus(slot);
-            return `
+          <div class="list">${days[key]
+            .map((slot) => {
+              const st = boardStatus(slot);
+              return `
               <div class="item">
                 <div class="item__main">
                   <strong>${formatRange(slot.start, slot.end)}</strong>
@@ -175,13 +208,22 @@ function renderRoomPage() {
                   ${st ? `<span class="item__timer item__timer--${st.kind}">${st.text}</span>` : ""}
                 </div>
               </div>`;
-          }).join("")}</div>`).join("")
-      : `<p class="empty">No bookings in the next ${roomDays} days.</p>`;
+            })
+            .join("")}</div>`,
+        )
+        .join("")
+    : `<p class="empty">No bookings in the next ${roomDays} days.</p>`;
 
-  document.getElementById("room-more").hidden = isCourseRoom(room) || upcoming.length <= shown.length;
+  document.getElementById("room-more").hidden = upcoming.length <= shown.length;
   const reserve = document.getElementById("room-reserve");
-  reserve.hidden = isCourseRoom(room);
-  reserve.textContent = signedIn ? "Reserve this room" : "Professor? Sign in to reserve";
+  const blocked = signedIn && !canUseRoom(room);
+  reserve.hidden = blocked;
+  if (blocked) {
+    status.innerHTML += `<br><em>${COURSE_ROOMS[room].locked ? "This room is locked and can't be reserved." : "Only " + COURSE_ROOMS[room].course + " faculty can reserve this room."}</em>`;
+  }
+  reserve.textContent = signedIn
+    ? "Reserve this room"
+    : "Professor? Sign in to reserve";
 }
 
 document.getElementById("room-more").addEventListener("click", () => {

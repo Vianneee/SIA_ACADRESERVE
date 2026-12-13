@@ -25,17 +25,24 @@ window.addEventListener("storage", (event) => {
 // Phones can't read the admin's browser. The admin downloads this file and puts it
 // next to index.html on the website; the room page then loads it automatically.
 function downloadScheduleData() {
-  const data = JSON.stringify({ schedule, slots, released, savedAt: Date.now() });
+  const data = JSON.stringify({
+    schedule,
+    slots,
+    released,
+    savedAt: Date.now(),
+  });
   const link = document.createElement("a");
 
-  link.href = URL.createObjectURL(new Blob([data], { type: "application/json" }));
+  link.href = URL.createObjectURL(
+    new Blob([data], { type: "application/json" }),
+  );
   link.download = "schedule-data.json";
   link.click();
   URL.revokeObjectURL(link.href);
 }
 
 async function loadSharedSnapshot() {
-  if (slots.length || !/^https?:/.test(window.location.protocol)) {
+  if (API.live || slots.length || !/^https?:/.test(window.location.protocol)) {
     return;
   }
   try {
@@ -51,7 +58,9 @@ async function loadSharedSnapshot() {
   }
 }
 
-document.getElementById("download-data").addEventListener("click", downloadScheduleData);
+document
+  .getElementById("download-data")
+  .addEventListener("click", downloadScheduleData);
 
 // Opened from a QR code: show that room's live schedule, no sign-in needed
 if (scannedRoom !== null) {
@@ -63,7 +72,6 @@ if (scannedRoom !== null) {
   });
 }
 
-
 /* ---------- the small map on the reserve form works like the big one ---------- */
 // Changes the room without clearing what was already typed in the form
 function refreshReserveRoom() {
@@ -71,13 +79,16 @@ function refreshReserveRoom() {
   const floor = getFloor(room);
   const sub = document.getElementById("form-sub");
 
-  document.getElementById("reserve-crumb").textContent = `ACAD Building  ›  Floor ${floor}  ›  Room ${room}`;
+  document.getElementById("reserve-crumb").textContent =
+    `ACAD Building  ›  Floor ${floor}  ›  Room ${roomLabel(room)}`;
   document.getElementById("mini-title").textContent = `Floor ${floor}`;
-  document.getElementById("mini-room").textContent = room;
+  document.getElementById("mini-room").textContent = roomLabel(room);
   document.getElementById("mini-map").innerHTML = buildMiniMapSvg(floor, room);
-  document.getElementById("form-title").textContent = `Reserve Room ${room}`;
+  document.getElementById("form-title").textContent =
+    `Reserve Room ${roomLabel(room)}`;
   sub.textContent = sub.textContent.replace(/^Floor \d/, `Floor ${floor}`);
-  document.getElementById("notice-room").textContent = `Room ${room}`;
+  document.getElementById("notice-room").textContent =
+    `Room ${roomLabel(room)}`;
   document.getElementById("reserve-error").textContent = "";
   prefillReserveForm(room);
   showBookedTimes();
@@ -92,7 +103,12 @@ document.addEventListener("click", (event) => {
   if (roomEl) {
     const room = Number(roomEl.dataset.room);
     if (isReserved(room)) {
-      showPopup(room, event, document.querySelector(".mini-card"), document.getElementById("mini-popup"));
+      showPopup(
+        room,
+        event,
+        document.querySelector(".mini-card"),
+        document.getElementById("mini-popup"),
+      );
     } else {
       hidePopup();
       selectedRoom = room;

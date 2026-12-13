@@ -7,7 +7,18 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/base.css">
+    <link rel="stylesheet" href="css/welcome.css">
+    <link rel="stylesheet" href="css/auth.css">
+    <link rel="stylesheet" href="css/topbar.css">
+    <link rel="stylesheet" href="css/seatmap.css">
+    <link rel="stylesheet" href="css/reserve.css">
+    <link rel="stylesheet" href="css/dialogs.css">
+    <link rel="stylesheet" href="css/admin.css">
+    <link rel="stylesheet" href="css/schedule.css">
+    <link rel="stylesheet" href="css/roompage.css">
+    <link rel="stylesheet" href="css/phone.css">
+  <link rel="stylesheet" href="css/fluid.css">
   </head>
   <body>
 
@@ -38,11 +49,11 @@
 
         <div class="welcome__stats">
           <div class="stat"><strong id="stat-floors">3</strong><span>Floors</span></div>
-          <div class="stat"><strong id="stat-rooms">59</strong><span>Classrooms</span></div>
+          <div class="stat"><strong id="stat-rooms">64</strong><span>Classrooms</span></div>
           <div class="stat"><strong>24/7</strong><span>Auto-release</span></div>
         </div>
 
-        <div class="chip chip--yellow" id="chip-floors">3 floors · 59 classrooms</div>
+        <div class="chip chip--yellow" id="chip-floors">3 floors · 64 classrooms</div>
 
         <div class="chip chip--ticket">
           <span class="chip__dot"></span>
@@ -54,7 +65,7 @@
 
       </section>
 
-      <section id="screen-login" class="screen login">
+      <section id="screen-login" class="screen login login--signin">
         <div class="login__left" data-include="login-left"></div>
 
         <a class="login__back" href="#" data-goto="welcome">←&nbsp; Back to welcome</a>
@@ -66,9 +77,9 @@
 
           <div class="pass__main">
             <span class="tag">FACULTY CHECK-IN</span>
-            <h2 class="pass__title">Welcome aboard, Professor</h2>
-            <p class="pass__text">
-              Enter your university email and we'll send a one-time PIN to your inbox.
+            <h2 id="auth-title" class="pass__title">Welcome back, Professor</h2>
+            <p id="auth-text" class="pass__text">
+              Log in with your university email and password.
             </p>
 
             <label class="field">
@@ -76,10 +87,21 @@
               <input id="email-input" class="field__input" type="email"
                      placeholder="prof.name@university.edu" autocomplete="email">
             </label>
+            <label class="field field--password">
+              <span class="field__label">PASSWORD</span>
+              <input id="password-input" class="field__input" type="password"
+                     placeholder="Your password" autocomplete="current-password">
+            </label>
             <p id="email-error" class="pass__error pass__error--email"></p>
 
+            <button id="login-submit" class="btn btn--yellow pass__button pass__button--email">Log in</button>
             <button id="send-pin" class="btn btn--yellow pass__button pass__button--email">Send me a PIN</button>
             <p class="pass__note">Only registered faculty emails can board.</p>
+
+            <div class="pass__row pass__row--auth">
+              <button id="auth-switch" class="pass__link" type="button">New professor? Register</button>
+              <button id="auth-forgot" class="pass__link" type="button">Forgot password?</button>
+            </div>
           </div>
         </div>
 
@@ -101,7 +123,7 @@
             <h2 class="pass__title">Check your inbox</h2>
             <p class="pass__text">
               We sent a 6-digit PIN to <span id="pin-email">prof.name@university.edu</span>.
-              Enter it below to log in.
+              Enter it below to confirm your email. You only need a PIN once, to register.
             </p>
 
             <div id="pin-boxes" class="pin-boxes">
@@ -114,17 +136,68 @@
             </div>
             <p id="pin-error" class="pass__error pass__error--pin"></p>
 
-            <button id="verify-pin" class="btn btn--yellow pass__button pass__button--pin">Verify &amp; log in</button>
+            <button id="verify-pin" class="btn btn--yellow pass__button pass__button--pin">Verify PIN</button>
 
             <div class="pass__row">
               <button id="resend-pin" class="pass__resend" disabled>Resend PIN in 00:42</button>
-              <button class="pass__link" data-goto="login">Use a different email</button>
+              <button id="pin-change-email" class="pass__link" type="button">Use a different email</button>
             </div>
           </div>
         </div>
 
         <p class="login__hint">Didn't get the email? Check your spam folder.</p>
         <p class="login__demo">Demo mode: no email is sent, so your PIN is <strong id="demo-pin">------</strong></p>
+      </section>
+
+      <section id="screen-setpass" class="screen login">
+        <div class="login__left" data-include="login-left"></div>
+
+        <a class="login__back" href="#" data-goto="welcome">←&nbsp; Back to welcome</a>
+
+        <div class="pass">
+          <div class="pass__notch pass__notch--top"></div>
+          <div class="pass__notch pass__notch--bottom"></div>
+          <div class="pass__stub" data-include="login-stub"></div>
+
+          <div class="pass__main pass__main--pin">
+            <span class="tag">FACULTY CHECK-IN</span>
+            <h2 id="setpass-title" class="pass__title">Create your password</h2>
+            <p id="setpass-text" class="pass__text">
+              Email confirmed. Pick your college and a password (8+ characters).
+            </p>
+
+            <label class="field field--college">
+              <span class="field__label">YOUR COLLEGE</span>
+              <select id="pw-college" class="field__input">
+                <option value="" disabled selected>Choose your college</option>
+                <option value="CAFNR">CAFNR · Agriculture, Fisheries and Natural Resources</option>
+                <option value="CAC">CAC · Arts and Communication</option>
+                <option value="CBA">CBA · Business Administration</option>
+                <option value="CCJ">CCJ · Criminal Justice</option>
+                <option value="COED">COED · Education</option>
+                <option value="CE">CE · Engineering</option>
+                <option value="CL">CL · Law</option>
+                <option value="CM">CM · Medicine</option>
+                <option value="CNAHS">CNAHS · Nursing and Allied Health Sciences</option>
+                <option value="CS">CS · Science</option>
+                <option value="CVM">CVM · Veterinary Medicine</option>
+              </select>
+            </label>
+            <label class="field field--pw1">
+              <span class="field__label">NEW PASSWORD</span>
+              <input id="pw-new" class="field__input" type="password" autocomplete="new-password">
+            </label>
+            <label class="field field--pw2">
+              <span class="field__label">CONFIRM PASSWORD</span>
+              <input id="pw-confirm" class="field__input" type="password" autocomplete="new-password">
+            </label>
+            <p id="pw-error" class="pass__error pass__error--setpass"></p>
+
+            <button id="pw-save" class="btn btn--yellow pass__button pass__button--setpass">Save password and continue</button>
+          </div>
+        </div>
+
+        <p class="login__hint">Never share your password or PIN with anyone.</p>
       </section>
 
       <section id="screen-map" class="screen screen--light">
@@ -138,6 +211,10 @@
           <p id="map-crumb" class="topbar__crumb"></p>
 
           <div class="topbar__actions">
+            <button class="help-btn qr-btn" data-scan type="button" aria-label="Scan a room QR code" title="Scan a room QR code">
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM20 14v3M14 20h3M20 20h1"/></svg>
+            </button>
+            <button class="help-btn" data-help type="button" aria-label="How to use ACAD Reserve" title="How to use">?</button>
             <button class="schedule-btn" data-goto="schedule">My schedule</button>
             <div class="profile">
               <span id="profile-initials" class="profile__avatar">MR</span>
@@ -156,7 +233,8 @@
           <div class="legend__row"><span class="swatch swatch--reserved"></span>Reserved</div>
           <div class="legend__row"><span class="swatch swatch--selected"></span>Your selection</div>
           <div class="legend__row"><span class="swatch swatch--yours"></span>Your reservation</div>
-          <div class="legend__row"><span class="swatch swatch--course"></span>Course Reserved Room</div>
+          <div class="legend__row"><span class="swatch swatch--course"></span>Restricted room (college)</div>
+          <div class="legend__row"><span class="swatch swatch--own"></span>Your college's rooms</div>
         </div>
 
         <div class="tip">
@@ -230,7 +308,10 @@
             <div class="form__row">
               <label class="field--284">
                 <span class="form__label">COURSE</span>
-                <input id="f-course" class="form__input" type="text" placeholder="BS Information Technology">
+                <div class="combo">
+                  <input id="f-course" class="form__input" type="text" autocomplete="off" placeholder="Type or pick a course">
+                  <ul id="course-list" class="combo__list" hidden></ul>
+                </div>
               </label>
               <label class="field--196">
                 <span class="form__label">YEAR LEVEL</span>
@@ -255,11 +336,11 @@
               </label>
               <label class="field--220">
                 <span class="form__label">TIME IN</span>
-                <input id="f-time-in" class="form__input" type="time">
+                <select id="f-time-in" class="form__input"></select>
               </label>
               <label class="field--220">
                 <span class="form__label">TIME OUT</span>
-                <input id="f-time-out" class="form__input" type="time">
+                <select id="f-time-out" class="form__input"></select>
               </label>
             </div>
 
@@ -341,6 +422,23 @@
           <div class="admin__left">
 
             <div class="panel">
+              <h2>Booking rules</h2>
+              <p class="panel__sub">For reservations that professors make by hand. Classes from the coordinator's schedule file are not counted. A class can never be extended once it is booked.</p>
+
+              <div class="grid2">
+                <label>
+                  <span class="form__label">MOST RESERVATIONS AT ONCE</span>
+                  <input id="rule-max-bookings" class="form__input" type="number" min="1" max="20" step="1">
+                </label>
+                <label>
+                  <span class="form__label">LONGEST RESERVATION (HOURS)</span>
+                  <input id="rule-max-hours" class="form__input" type="number" min="0.5" max="12" step="0.5">
+                </label>
+              </div>
+              <button id="save-rules" class="btn btn--outline panel__wide">Save booking rules</button>
+            </div>
+
+            <div class="panel">
               <h2>1. College, semester and dates</h2>
               <p class="panel__sub">Schedules are posted by college. Every class in the file is reserved for every week of the semester.</p>
 
@@ -382,7 +480,9 @@
               <h2>2. Upload the schedule</h2>
               <p class="panel__sub">
                 Excel (.xlsx), CSV, or a PNG / JPEG photo. Columns: professor_email, professor_name, subject,
-                course, year, section, room, day, time_in, time_out. One file can hold many professors.
+                course, year, section, room, day, time_in, time_out. The day can be one day (Monday) or a pattern
+                like MW, TTh or MWF, and the time can be one "time" column such as 7:00AM-10:00AM.
+                One file can hold many professors.
               </p>
 
               <label class="panel__field">
@@ -448,7 +548,7 @@
                 </label>
                 <label>
                   <span class="form__label">ROOM</span>
-                  <input id="a-room" class="form__input" type="number" placeholder="205">
+                  <input id="a-room" class="form__input" type="text" placeholder="205 or CAC 211">
                 </label>
                 <label>
                   <span class="form__label">DAY</span>
@@ -551,6 +651,10 @@
           </div>
           <p id="room-crumb" class="topbar__crumb"></p>
           <div class="topbar__actions">
+            <button class="help-btn qr-btn" data-scan type="button" aria-label="Scan a room QR code" title="Scan a room QR code">
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM20 14v3M14 20h3M20 20h1"/></svg>
+            </button>
+            <button class="help-btn" data-help type="button" aria-label="How to use ACAD Reserve" title="How to use">?</button>
             <button id="room-signin" class="schedule-btn" data-goto="login">Professor sign in</button>
             <button id="room-seatmap" class="schedule-btn" data-goto="map" hidden>Seat map</button>
           </div>
@@ -563,6 +667,7 @@
             <p id="room-floor" class="roompage__floor"></p>
 
             <div id="room-status" class="roompage__status"></div>
+            <p class="roompage__tip"><b>Checking another room?</b> Point your phone's camera at the QR code on its door. Your phone shows the link on its own: tap it. No app needed.</p>
 
             <h2>Upcoming schedule</h2>
             <div id="room-upcoming"></div>
@@ -586,6 +691,41 @@
         </div>
       </div>
 
+      <div id="help-modal" class="modal" hidden>
+        <div class="modal__box modal__box--help" role="dialog" aria-modal="true" aria-labelledby="help-title">
+          <h3 id="help-title">How to use ACAD Reserve</h3>
+          <ol class="help__steps">
+            <li><b>Find a room.</b> Use the seat map. Light blue is free, dark blue is reserved, grey blocks are not classrooms and the yellow markers are stairs.</li>
+            <li><b>Scan the door QR code.</b> Tap the QR button at the top of the page and point the camera at the code, or open your phone's camera and point it at the code on the room's door. The link appears on its own, so just tap it. No app is needed. You see the room's status and the whole day's schedule, and you don't have to sign in.</li>
+            <li><b>Reserve (professors).</b> Sign in, pick a free time in 30-minute steps and save. Your details fill in automatically.</li>
+            <li><b>Red rooms.</b> Engineering and Medicine rooms can only be reserved by faculty of that college. Hover over a room to see its name.</li>
+            <li><b>Tap "I am here".</b> Check in within 15 minutes of your start time, or the room is released to others.</li>
+            <li><b>Finished early?</b> Tap "End class early" to free the room. A class can't be extended, so reserve the full length you need.</li>
+          </ol>
+          <div class="modal__buttons">
+            <button id="help-close" class="btn modal__keep">Got it</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="scan-modal" class="modal" hidden>
+        <div class="modal__box modal__box--help" role="dialog" aria-modal="true" aria-labelledby="scan-title">
+          <h3 id="scan-title">Scan a room QR code</h3>
+          <div class="scan__view">
+            <video id="scan-video" playsinline muted></video>
+            <div class="scan__frame"></div>
+          </div>
+          <p id="scan-note" class="scan__note">Point the camera at the QR code on the room's door.</p>
+          <div class="scan__manual">
+            <input id="scan-room" class="scan__input" type="text" placeholder="or type the room, e.g. 205 or CAC 211" autocomplete="off">
+            <button id="scan-go" class="btn btn--yellow" type="button">Open</button>
+          </div>
+          <div class="modal__buttons">
+            <button id="scan-close" class="btn modal__keep">Close</button>
+          </div>
+        </div>
+      </div>
+
       <div id="toast" class="toast" hidden></div>
 
     </div>
@@ -593,6 +733,7 @@
     <script src="vendor/xlsx.mini.min.js"></script>
     <script src="vendor/qrcode.js"></script>
     <script src="js/core.js"></script>
+    <script src="js/api.js"></script>
     <script src="js/auth.js"></script>
     <script src="js/state.js"></script>
     <script src="js/seatmap.js"></script>
@@ -603,5 +744,6 @@
     <script src="js/room-qr.js"></script>
     <script src="js/live-share.js"></script>
     <script src="js/notices.js"></script>
+    <script src="js/scan.js"></script>
   </body>
 </html>

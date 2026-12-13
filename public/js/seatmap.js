@@ -4,7 +4,7 @@ function isAdmin(email) {
 
 function setProfileFromEmail(email) {
   if (isAdmin(email)) {
-    profile = { name: "Admin", initials: "AD" };
+    profile = { name: "Admin", initials: "AD", college: "" };
     return;
   }
 
@@ -18,13 +18,14 @@ function setProfileFromEmail(email) {
   }
   profile = {
     name: "Prof. " + cap(words[words.length - 1]),
-    initials: words.slice(0, 2).map((word) => word.charAt(0).toUpperCase()).join("")
+    initials: words.slice(0, 2).map((word) => word.charAt(0).toUpperCase()).join(""),
+    college: accountCollege(email)
   };
 }
 
 function resetSession() {
   selectedRoom = null;
-  seatFloor = 2;
+  seatFloor = 1;
   viewAt = null;
   hidePopup();
 }
@@ -67,25 +68,32 @@ function buildFloorSvg(floor, selected, at, activeRoom, crop) {
   const centerX = 400;
   const centerY = 410;
   const rooms = FLOOR_ROOMS[floor];
-  const step = (2 * Math.PI) / rooms.length;
   const box = crop || isMobile() ? "70 80 660 660" : "0 0 800 770";
   let svg = `<svg width="800" height="770" viewBox="${box}">`;
 
   svg += `<circle cx="${centerX}" cy="${centerY}" r="196" fill="#F1F6FF" stroke="#DDE8FA"/>`;
 
-  rooms.forEach((room, i) => {
+  svg += ringMarkup(floor, centerX, centerY, 312, 208, 260, (room, path, labelX, labelY) => {
+    // a small dot at the outer corner (left edge) of the rooms that belong to the professor's own college.
+    // The room's first corner is read from its path, so this only needs the path and the map's centre.
+    const own = profile.college && roomCollege(room) === profile.college;
+    let dot = "";
+    if (own) {
+      const [startX, startY] = path.match(/M([\d.-]+) ([\d.-]+)/).slice(1).map(Number);
+      const startAngle = Math.atan2(startY - centerY, startX - centerX);
+      const radius = 312 - 16;
+      const angle = startAngle + 10 / radius;
+      dot = `<circle class="own-dot" cx="${(centerX + radius * Math.cos(angle)).toFixed(1)}" cy="${(centerY + radius * Math.sin(angle)).toFixed(1)}" r="4.5"/>`;
+    }
     const state = roomState(room, selected, at);
-    const active = room === activeRoom ? " room--active" : "";
-    const angle = -Math.PI / 2 + (i + 0.5) * step;
-    const labelX = (centerX + 260 * Math.cos(angle)).toFixed(1);
-    const labelY = (centerY + 260 * Math.sin(angle)).toFixed(1);
-    const path = ringSegmentPath(centerX, centerY, 312, 208, i, rooms.length);
-
-    svg += `
+    const active = (room === activeRoom ? " room--active" : "") + (isCourseRoom(room) ? " room--restricted" : "");
+    return `
       <g class="room room--${state}${active}" data-room="${room}" tabindex="0"
-         role="button" aria-label="Room ${room}, ${state}">
+         role="button" aria-label="Room ${roomLabel(room)}, ${state}">
+        <title>${roomTitle(room)}</title>
         <path d="${path}"/>
-        <text x="${labelX}" y="${labelY}">${room}</text>
+        ${roomSvgText(room, labelX, labelY)}
+        ${dot}
       </g>`;
   });
 
@@ -143,20 +151,32 @@ function renderSelectionPanel() {
   panel.hidden = false;
   panel.innerHTML = `
     <small>YOUR SELECTION</small>
-    <h3>Room ${selectedRoom}</h3>
-    <p>Floor ${seatFloor} · Available</p>
+    <h3>Room ${roomLabel(selectedRoom)}</h3>
+    <p>Floor ${seatFloor}${roomCollege(selectedRoom) ? " · " + roomCollege(selectedRoom) : ""} · Available</p>
+    ${roomName(selectedRoom) ? `<p class="selection__name">${roomName(selectedRoom)}</p>` : ""}
+    ${isCourseRoom(selectedRoom) ? `<p class="selection__booked">Only ${COURSE_ROOMS[selectedRoom].course} classes can reserve it</p>` : ""}
     ${bookedLine}
     <button class="btn" id="reserve-room">Reserve this room</button>`;
 }
 
 function renderFloorStatus() {
-  const total = FLOOR_ROOMS[seatFloor].length;
-  const reserved = reservedCount(seatFloor);
+  const rooms = FLOOR_ROOMS[seatFloor];
+  const count = { vacant: 0, reserved: 0, inuse: 0, occupied: 0, course: 0 };
+  rooms.forEach((room) => {
+    count[roomStatus(room).key]++;
+  });
+  const taken = rooms.length - count.vacant;
+  const row = (key, label) =>
+    `<div class="status__row status__row--small status__row--${key}"><strong>${count[key]}</strong><span>${label}</span></div>`;
+
   document.getElementById("floor-status").innerHTML = `
     <p class="status__title">FLOOR ${seatFloor} TODAY</p>
-    <div class="status__row"><strong>${total - reserved}</strong><span>available</span></div>
-    <div class="status__row status__row--reserved"><strong>${reserved}</strong><span>reserved</span></div>
-    <div class="status__bar"><i style="width:${(reserved / total) * 206}px"></i></div>`;
+    ${row("vacant", "vacant")}
+    ${row("reserved", "reserved")}
+    ${row("inuse", "in use")}
+    ${row("occupied", "occupied (class schedule)")}
+    ${row("course", "locked for you (restricted)")}
+    <div class="status__bar status__bar--low"><i style="width:${(taken / rooms.length) * 206}px"></i></div>`;
 }
 
 let shownPhase = "";
@@ -201,7 +221,7 @@ function renderReminder() {
        </span>`
     : "";
   const buttons = shownPhase === "inclass"
-    ? `<button class="reminder__cancel" data-cancel-slot="${slot.id}">Cancel reservation</button>`
+    ? `<button class="reminder__cancel" data-end-slot="${slot.id}">End class early</button>`
     : `<button class="reminder__checkin" data-checkin="${slot.id}" ${shownPhase === "upcoming" ? "disabled" : ""}>On class</button>
        <button class="reminder__cancel" data-cancel-slot="${slot.id}">Cancel</button>`;
   const note = shownPhase === "upcoming"
@@ -211,7 +231,7 @@ function renderReminder() {
   box.hidden = false;
   box.innerHTML = `
     <p class="reminder__label"><i></i>${heading}${pager}</p>
-    <h3>Room ${slot.room}</h3>
+    <h3>Room ${roomLabel(slot.room)}</h3>
     <p class="reminder__when">Floor ${getFloor(slot.room)} · ${dayLabel(slot.start)}, ${formatRange(slot.start, slot.end)}</p>
     <hr>
     <strong>${slot.subject}</strong>
@@ -240,13 +260,13 @@ function showPopup(room, event, card = document.getElementById("map-card"), popu
 
   popupRoom = room;
 
-  if (isCourseRoom(room)) {
+  if (!slotAt(room, viewTime()) && !ownTodaySlot(room) && !canUseRoom(room)) {
+    const info = COURSE_ROOMS[room];
     popup.innerHTML = `
-      <small>ROOM ${room} · RESERVED FOR A COURSE</small>
-      <strong>${COURSE_ROOMS[room].course}</strong>
-      <span>Floor ${getFloor(room)} · Classroom</span>
-      <span class="popup__course">${COURSE_ROOMS[room].details || DEFAULT_ROOM_DETAILS}</span>
-      <em class="popup__note">View only · this room can't be reserved</em>`;
+      <small>ROOM ${roomLabel(room)} · ${info.locked ? "LOCKED" : "RESTRICTED ROOM"}</small>
+      <strong>${info.details || "Restricted room"}</strong>
+      <span>Floor ${getFloor(room)}${info.locked ? "" : " · " + info.course}</span>
+      <em class="popup__note popup__note--locked">${info.locked ? "This room is locked and can't be reserved." : `Only ${info.course} faculty can reserve this room.`}</em>`;
   } else {
     const slot = slotAt(room, viewTime()) || ownTodaySlot(room);
     const mine = isMine(slot);
@@ -256,11 +276,14 @@ function showPopup(room, event, card = document.getElementById("map-card"), popu
       .join("");
     const actions = mine
       ? `${slotPhase(slot) === "checkin" ? `<button class="popup__button popup__button--yellow" data-checkin="${slot.id}">On class</button>` : ""}
-         <button class="popup__button" data-cancel-slot="${slot.id}">Cancel reservation</button>`
+         ${slotPhase(slot) === "inclass"
+           ? `<button class="popup__button" data-end-slot="${slot.id}">End class early</button>`
+           : `<button class="popup__button" data-cancel-slot="${slot.id}">Cancel reservation</button>`}`
       : "";
 
     popup.innerHTML = `
-      <small>ROOM ${room} · ${mine ? "YOUR RESERVATION" : going ? "RESERVED NOW" : "RESERVED"}</small>
+      <small>ROOM ${roomLabel(room)} · ${roomStatus(room).label.toUpperCase()}${mine ? " · YOURS" : ""}</small>
+      ${roomName(room) ? `<span class="popup__course">${roomName(room)}</span>` : ""}
       <strong>${slot.professor}</strong>
       <span>${slot.subject}</span>
       <span class="popup__course">${classLine(slot)}</span>
@@ -268,7 +291,7 @@ function showPopup(room, event, card = document.getElementById("map-card"), popu
       <em class="popup__note">${dateKey(viewTime()) === dateKey(Date.now()) ? "Booked today" : "Booked on " + dayLabel(viewTime())}</em>
       ${today}
       ${actions}
-      <button class="popup__button popup__button--yellow" data-reserve-room="${room}">Reserve a different time</button>`;
+      ${canUseRoom(room) ? `<button class="popup__button popup__button--yellow" data-reserve-room="${room}">Reserve a different time</button>` : ""}`;
   }
   popup.hidden = false;
 
@@ -352,7 +375,7 @@ setInterval(() => {
       changed = true;
       rememberReleased(slot);
       if (isMine(slot)) {
-        showToast(`Room ${slot.room} was released: no check-in within ${CHECK_IN_GRACE_MINUTES} minutes of the start time.`);
+        showToast(`Room ${roomLabel(slot.room)} was released: no check-in within ${CHECK_IN_GRACE_MINUTES} minutes of the start time.`);
       }
       return false;
     }
