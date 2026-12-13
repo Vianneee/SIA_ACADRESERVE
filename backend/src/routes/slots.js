@@ -3,6 +3,7 @@
 const express = require("express");
 const { query, dbNow } = require("../db");
 const { getSettings } = require("../settings");
+const cache = require("../cache");
 const { toMinutes } = require("../util");
 const { dayName, wrap } = require("../util");
 
@@ -17,12 +18,11 @@ function addDays(dateText, n) {
 
 const hhmm = (t) => String(t).slice(0, 5);
 
-router.get("/", wrap(async (req, res) => {
-  const days = Math.min(Math.max(Number(req.query.days) || 14, 1), 60);
+// The calendar is the same for everybody, so it is cached; only "mine" is filled in per visitor.
+async function loadSlots(days) {
   const { date: today, time: nowTime } = await dbNow();
   const { graceMinutes } = await getSettings();
   const last = addDays(today, days);
-  const me = req.user ? req.user.user_id : 0;
   const out = [];
 
   // Hand-made reservations still going or coming
@@ -44,7 +44,7 @@ router.get("/", wrap(async (req, res) => {
     date: r.reservation_date, start: hhmm(r.time_in), end: hhmm(r.time_out),
     professor: r.full_name, subject: `${r.subject_name} · ${r.subject_code}`, course: r.course_code,
     year: YEAR[r.year_level], section: r.section_name,
-    checkedIn: r.status === "in_use", createdAt: r.created_at, mine: r.professor_id === me
+    checkedIn: r.status === "in_use", createdAt: r.created_at, pid: r.professor_id
   }));
 
   // Weekly classes from the schedule, expanded into dates
@@ -84,11 +84,21 @@ router.get("/", wrap(async (req, res) => {
         date, start: hhmm(k.time_start), end: hhmm(k.time_end),
         professor: k.full_name, subject: `${k.subject_name} · ${k.subject_code}`, course: k.course_code,
         year: YEAR[k.year_level], section: k.section_name,
-        checkedIn: checkedIn.has(key), createdAt: null, mine: k.professor_id === me
+        checkedIn: checkedIn.has(key), createdAt: null, pid: k.professor_id
       });
     });
   }
-  res.json({ today, slots: out });
+  return { today, slots: out };
+}
+
+router.get("/", wrap(async (req, res) => {
+  const days = Math.min(Math.max(Number(req.query.days) || 14, 1), 60);
+  const key = "slots:" + days;
+  let data = await cache.get(key);
+  res.setHeader("X-Cache", data ? "HIT" : "MISS");
+  if (!data) { data = await loadSlots(days); await cache.set(key, data, 15); }
+  const me = req.user ? req.user.user_id : 0;
+  res.json({ today: data.today, slots: data.slots.map(({ pid, ...slot }) => ({ ...slot, mine: pid === me })) });
 }));
 
 module.exports = router;

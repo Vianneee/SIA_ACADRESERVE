@@ -1,0 +1,109 @@
+// Rooms, live status, whole-day schedule, door QR codes. Status and day schedule are public (no login).
+const express = require("express");
+const QRCode = require("qrcode");
+const config = require("../config");
+const { query, dbNow } = require("../db");
+const { requireRole } = require("../auth");
+const { bad, dayName, isDate, toMinutes, wrap, HttpError } = require("../util");
+
+const router = express.Router();
+
+const ROOM_SQL = `
+  SELECT r.room_id, r.room_number, r.room_label, r.floor_no, r.capacity, r.room_type, r.is_active,
+         r.restricted, r.equipment, r.college_id, c.college_code
+    FROM rooms r LEFT JOIN colleges c ON c.college_id = r.college_id`;
+
+router.get("/", wrap(async (req, res) => {
+  res.json({ rooms: await query(ROOM_SQL + " WHERE r.is_active = 1 ORDER BY r.floor_no, r.room_id") });
+}));
+
+// All rooms with their status at a moment (default: now).
+router.get("/status", wrap(async (req, res) => {
+  const now = await dbNow();
+  const date = req.query.date || now.date;
+  const time = req.query.time || now.t || now.time;
+  if (!isDate(date) || toMinutes(time) === null) throw bad("Use ?date=YYYY-MM-DD&time=HH:MM");
+
+  const rooms = await query(ROOM_SQL + " WHERE r.is_active = 1 ORDER BY r.floor_no, r.room_id");
+  const classes = await query(
+    `SELECT cs.room_id, cs.time_start, cs.time_end, s.subject_code
+       FROM class_schedules cs
+       JOIN semesters sem ON sem.semester_id = cs.semester_id
+       JOIN subjects s ON s.subject_id = cs.subject_id
+      WHERE cs.day_of_week = ? AND ? BETWEEN sem.start_date AND sem.end_date
+        AND cs.time_start <= ? AND cs.time_end > ?
+        AND NOT EXISTS (SELECT 1 FROM class_cancellations cc WHERE cc.schedule_id = cs.schedule_id AND cc.cancel_date = ?)`,
+    [dayName(date), date, time, time, date]
+  );
+  const bookings = await query(
+    `SELECT room_id, status, time_in, time_out FROM reservations
+      WHERE reservation_date = ? AND status IN ('reserved','in_use') AND time_in <= ? AND time_out > ?`,
+    [date, time, time]
+  );
+
+  const result = rooms.map((room) => {
+    const klass = classes.find((c) => c.room_id === room.room_id);
+    const booking = bookings.find((b) => b.room_id === room.room_id);
+    let status = "vacant";
+    let until = null;
+    if (klass) { status = "occupied"; until = klass.time_end; }
+    else if (booking) { status = booking.status === "in_use" ? "in_use" : "reserved"; until = booking.time_out; }
+    return { ...room, status, until };
+  });
+  res.json({ date, time, rooms: result });
+}));
+
+// Whole-day schedule of one room (classes + reservations), used by the QR room page.
+router.get("/:id/day", wrap(async (req, res) => {
+  const [room] = await query(ROOM_SQL + " WHERE r.room_id = ?", [req.params.id]);
+  if (!room) throw new HttpError(404, "Room not found.");
+  const now = await dbNow();
+  const date = req.query.date || now.date;
+  if (!isDate(date)) throw bad("Use ?date=YYYY-MM-DD");
+
+  const classes = await query(
+    `SELECT cs.schedule_id, cs.time_start, cs.time_end, s.subject_code, s.subject_name,
+            u.full_name AS professor, 'class' AS kind
+       FROM class_schedules cs
+       JOIN semesters sem ON sem.semester_id = cs.semester_id
+       JOIN subjects s ON s.subject_id = cs.subject_id
+       JOIN users u ON u.user_id = cs.professor_id
+      WHERE cs.room_id = ? AND cs.day_of_week = ? AND ? BETWEEN sem.start_date AND sem.end_date
+        AND NOT EXISTS (SELECT 1 FROM class_cancellations cc WHERE cc.schedule_id = cs.schedule_id AND cc.cancel_date = ?)
+      ORDER BY cs.time_start`,
+    [room.room_id, dayName(date), date, date]
+  );
+  const bookings = await query(
+    `SELECT r.reservation_id, r.time_in AS time_start, r.time_out AS time_end, r.status,
+            s.subject_code, s.subject_name, u.full_name AS professor, 'reservation' AS kind
+       FROM reservations r
+       JOIN subjects s ON s.subject_id = r.subject_id
+       JOIN users u ON u.user_id = r.professor_id
+      WHERE r.room_id = ? AND r.reservation_date = ? AND r.status IN ('reserved','in_use','completed')
+      ORDER BY r.time_in`,
+    [room.room_id, date]
+  );
+  res.json({ room, date, classes, reservations: bookings });
+}));
+
+// QR image that opens this room's page (what gets printed and posted on the door).
+router.get("/:id/qr.svg", wrap(async (req, res) => {
+  const [room] = await query("SELECT room_id, qr_link FROM rooms WHERE room_id = ?", [req.params.id]);
+  if (!room) throw new HttpError(404, "Room not found.");
+  const svg = await QRCode.toString(config.publicUrl + "/" + room.qr_link, { type: "svg", margin: 1 });
+  res.type("image/svg+xml").send(svg);
+}));
+
+// ---- admin: change a room ----
+router.put("/:id", requireRole("Administrator"), wrap(async (req, res) => {
+  const { capacity, room_type, is_active, restricted, college_id } = req.body;
+  await query(
+    `UPDATE rooms SET capacity = COALESCE(?, capacity), room_type = COALESCE(?, room_type),
+            is_active = COALESCE(?, is_active), restricted = COALESCE(?, restricted),
+            college_id = ? WHERE room_id = ?`,
+    [capacity ?? null, room_type ?? null, is_active ?? null, restricted ?? null, college_id ?? null, req.params.id]
+  );
+  res.json({ ok: true });
+}));
+
+module.exports = router;

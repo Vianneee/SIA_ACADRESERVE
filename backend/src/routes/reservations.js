@@ -147,7 +147,7 @@ router.post("/", requireRole("Professor"), wrap(async (req, res) => {
 
   await notify(req.user.user_id, "Booking Confirmed",
     `Room ${result.room_label} is reserved on ${date}, ${time_in} to ${time_out}. Scan the room QR and tap "I am here" within ${settings.graceMinutes} minutes of the start.`,
-    { reservationId: result.reservation_id, email: false });
+    { reservationId: result.reservation_id, email: true });
   res.status(201).json(result);
 }));
 

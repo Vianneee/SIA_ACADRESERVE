@@ -22,3 +22,16 @@ Rules enforced on the server: 30-minute steps, 07:00-19:00, longest reservation 
 (both set by the admin in the `settings` table), no double booking (the room row is locked while checking),
 room restrictions with AND (college, courses and subjects must all match), no booking that starts right
 after your own class in the same room, and the 15-minute no-show release (`src/jobs.js`).
+
+## Cache, queue, logging and rate limiting
+
+| Part | What it does | If it is not running |
+|---|---|---|
+| Redis (Memurai on Windows) | Caches `/api/rooms`, `/api/rooms/status` and `/api/slots` (10 to 60 seconds). Any change clears the cache. The `X-Cache: HIT/MISS` response header shows which one happened. | A memory cache is used. |
+| RabbitMQ | Emails (booking confirmations) go on the queue `acad.notifications`. A failing job is retried 3 times, then rejected and routed by the dead-letter exchange `acad.dlx` to the queue `acad.notifications.dlq`. | A memory queue with the same retry and dead-letter rules is used. |
+| Logging | `logs/app.log` and `logs/error.log`. Emails, phone numbers, PINs and passwords are masked. | n/a |
+| Rate limiting | `RATE_LIMIT_MAX` requests per minute per visitor (default 200); login 20 per minute. Over the limit gives HTTP 429. | n/a |
+
+Admin page: `http://localhost:3000/system.html` (log in as the administrator first). It shows the cache and queue state and the dead letter queue, with buttons to send a job that fails, retry dead letters and clear the cache.
+
+Tests: `npm test` runs 9 checks (masking, cache, queue, DLQ, rate limit, admin-only access) without needing a database.

@@ -1,5 +1,6 @@
 const nodemailer = require("nodemailer");
 const config = require("./config");
+const logger = require("./logger");
 
 const transporter = config.smtp.host
   ? nodemailer.createTransport({
@@ -10,19 +11,25 @@ const transporter = config.smtp.host
     })
   : null;
 
-// Returns "Sent" or "Failed". Without SMTP settings the message is printed in the terminal.
-async function sendMail(to, subject, text) {
+// Sends one email and THROWS if it fails (the queue uses this so it can retry and dead-letter).
+async function sendMailStrict(to, subject, text) {
   if (!transporter) {
-    console.log(`\n[email to ${to}] ${subject}\n${text}\n`);
+    // No SMTP settings: print it in the terminal (the address is masked in the log, the text is shown for development).
+    console.log(`\n[email to ${logger.maskEmail(to)}] ${subject}\n${text}\n`);
     return "Sent";
   }
+  await transporter.sendMail({ from: config.smtp.from, to, subject, text });
+  return "Sent";
+}
+
+// Returns "Sent" or "Failed" (never throws). Used for PIN emails, where the user waits for the answer.
+async function sendMail(to, subject, text) {
   try {
-    await transporter.sendMail({ from: config.smtp.from, to, subject, text });
-    return "Sent";
+    return await sendMailStrict(to, subject, text);
   } catch (err) {
-    console.error("Email failed:", err.message);
+    logger.error("Email failed: " + err.message);
     return "Failed";
   }
 }
 
-module.exports = { sendMail };
+module.exports = { sendMail, sendMailStrict };

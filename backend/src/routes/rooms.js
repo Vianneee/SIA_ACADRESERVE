@@ -4,6 +4,7 @@ const QRCode = require("qrcode");
 const config = require("../config");
 const { query, dbNow } = require("../db");
 const { requireRole } = require("../auth");
+const cache = require("../cache");
 const { bad, dayName, isDate, toMinutes, wrap, HttpError } = require("../util");
 
 const router = express.Router();
@@ -13,12 +14,12 @@ const ROOM_SQL = `
          r.restricted, r.equipment, r.college_id, c.college_code
     FROM rooms r LEFT JOIN colleges c ON c.college_id = r.college_id`;
 
-router.get("/", wrap(async (req, res) => {
-  res.json({ rooms: await query(ROOM_SQL + " WHERE r.is_active = 1 ORDER BY r.floor_no, r.room_id") });
-}));
+router.get("/", cache.cached(60, () => "rooms", async () => ({
+  rooms: await query(ROOM_SQL + " WHERE r.is_active = 1 ORDER BY r.floor_no, r.room_id")
+})));
 
 // All rooms with their status at a moment (default: now).
-router.get("/status", wrap(async (req, res) => {
+router.get("/status", cache.cached(10, (req) => `status:${req.query.date || ""}:${req.query.time || ""}`, async (req) => {
   const now = await dbNow();
   const date = req.query.date || now.date;
   const time = req.query.time || now.t || now.time;
@@ -50,7 +51,7 @@ router.get("/status", wrap(async (req, res) => {
     else if (booking) { status = booking.status === "in_use" ? "in_use" : "reserved"; until = booking.time_out; }
     return { ...room, status, until };
   });
-  res.json({ date, time, rooms: result });
+  return { date, time, rooms: result };
 }));
 
 // Whole-day schedule of one room (classes + reservations), used by the QR room page.

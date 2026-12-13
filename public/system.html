@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ACAD Reserve · System status</title>
+<style>
+  :root { --navy:#0A2250; --gold:#FFC93C; --bg:#0d1b3a; --card:#14274f; --ink:#eaf0ff; --mute:#9db0d6; --ok:#4ade80; --bad:#f87171; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, Segoe UI, Arial, sans-serif; background:var(--bg); color:var(--ink); padding:24px 16px 60px; }
+  main { max-width: 960px; margin: 0 auto; }
+  h1 { margin:0 0 4px; font-size:26px; } h1 span { color:var(--gold); }
+  p.sub { margin:0 0 22px; color:var(--mute); }
+  .grid { display:grid; grid-template-columns: repeat(auto-fit,minmax(260px,1fr)); gap:14px; }
+  .card { background:var(--card); border-radius:14px; padding:18px; }
+  .card h2 { margin:0 0 10px; font-size:15px; color:var(--mute); font-weight:600; text-transform:uppercase; letter-spacing:.06em; }
+  .big { font-size:30px; font-weight:700; }
+  .pill { display:inline-block; padding:3px 12px; border-radius:99px; font-size:13px; font-weight:700; background:#25406f; }
+  .pill.on { background:#14532d; color:var(--ok); } .pill.fallback { background:#5b3a05; color:var(--gold); }
+  dl { margin:12px 0 0; display:grid; grid-template-columns: 1fr auto; gap:4px 12px; font-size:14px; color:var(--mute); }
+  dd { margin:0; color:var(--ink); text-align:right; font-variant-numeric: tabular-nums; }
+  .row { display:flex; flex-wrap:wrap; gap:10px; margin:22px 0 12px; }
+  button { font:inherit; font-weight:600; border:0; border-radius:10px; padding:10px 16px; cursor:pointer; background:var(--gold); color:var(--navy); }
+  button.alt { background:#25406f; color:var(--ink); }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th, td { text-align:left; padding:8px 10px; border-bottom:1px solid #25406f; vertical-align:top; word-break:break-word; }
+  th { color:var(--mute); font-weight:600; }
+  .msg { min-height:22px; color:var(--gold); margin:6px 0; }
+  .err { color:var(--bad); }
+</style>
+</head>
+<body>
+<main>
+  <h1>ACAD Reserve <span>· System status</span></h1>
+  <p class="sub">Cache (Redis), background queue (RabbitMQ) and Dead Letter Queue. Administrator only. Refreshes every 3 seconds.</p>
+  <div id="error" class="err"></div>
+  <div class="grid">
+    <div class="card"><h2>Cache</h2><div class="big" id="cacheMode">…</div><div id="cachePill"></div>
+      <dl><dt>Cache hits</dt><dd id="hits">0</dd><dt>Cache misses</dt><dd id="misses">0</dd><dt>Items in memory</dt><dd id="memKeys">0</dd></dl></div>
+    <div class="card"><h2>Message queue</h2><div class="big" id="queueMode">…</div><div id="queuePill"></div>
+      <dl><dt>Waiting</dt><dd id="pending">0</dd><dt>Sent OK</dt><dd id="processed">0</dd><dt>Retries</dt><dd id="retried">0</dd><dt>In dead letter queue</dt><dd id="dead">0</dd></dl></div>
+    <div class="card"><h2>Server</h2><div class="big" id="uptime">…</div>
+      <dl><dt>Tries before dead letter</dt><dd id="attempts">3</dd></dl></div>
+  </div>
+  <div class="row">
+    <button id="failBtn">Send a job that will fail</button>
+    <button id="retryBtn" class="alt">Retry dead letters</button>
+    <button id="flushBtn" class="alt">Clear cache</button>
+  </div>
+  <div class="msg" id="msg"></div>
+  <div class="card"><h2>Dead Letter Queue</h2>
+    <table><thead><tr><th>Job</th><th>To (masked)</th><th>Subject</th><th>Why it failed</th></tr></thead><tbody id="dlq"><tr><td colspan="4">Nothing here.</td></tr></tbody></table></div>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const mask = (e) => String(e || "");
+async function call(method, url) {
+  const r = await fetch(url, { method, credentials: "same-origin" });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(r.status === 401 || r.status === 403 ? "Log in as the administrator first (open the site, sign in, then come back here)." : (data.error || "Request failed"));
+  return data;
+}
+function pill(el, mode, good, fallbackText) {
+  el.innerHTML = mode === good ? '<span class="pill on">connected</span>' : '<span class="pill fallback">' + fallbackText + '</span>';
+}
+async function refresh() {
+  try {
+    const s = await call("GET", "/api/system/status");
+    $("error").textContent = "";
+    $("cacheMode").textContent = s.cache.mode === "redis" ? "Redis" : "Memory";
+    pill($("cachePill"), s.cache.mode, "redis", "Redis not running · using memory");
+    $("hits").textContent = s.cache.hits; $("misses").textContent = s.cache.misses; $("memKeys").textContent = s.cache.memoryKeys;
+    $("queueMode").textContent = s.queue.mode === "rabbitmq" ? "RabbitMQ" : "Memory";
+    pill($("queuePill"), s.queue.mode, "rabbitmq", "RabbitMQ not running · using memory");
+    $("pending").textContent = s.queue.pending; $("processed").textContent = s.queue.processed;
+    $("retried").textContent = s.queue.retried; $("dead").textContent = s.queue.dead;
+    $("attempts").textContent = s.maxAttempts;
+    const m = Math.floor(s.uptimeSeconds / 60);
+    $("uptime").textContent = m < 60 ? m + " min up" : Math.floor(m / 60) + " h " + (m % 60) + " min up";
+    const d = await call("GET", "/api/system/dlq");
+    $("dlq").innerHTML = d.messages.length
+      ? d.messages.map((j) => `<tr><td>${String(j._id || "").slice(0, 8)}</td><td>${mask(j.to)}</td><td>${j.subject || ""}</td><td>${j._error || ""}</td></tr>`).join("")
+      : '<tr><td colspan="4">Nothing here.</td></tr>';
+  } catch (e) { $("error").textContent = e.message; }
+}
+async function act(btn, method, url, text) {
+  try { const r = await call(method, url); $("msg").textContent = text(r); } catch (e) { $("msg").textContent = e.message; }
+  refresh();
+}
+$("failBtn").onclick = () => act("failBtn", "POST", "/api/system/test-failure", (r) => r.note);
+$("retryBtn").onclick = () => act("retryBtn", "POST", "/api/system/dlq/retry", (r) => r.moved + " message(s) sent back to the queue.");
+$("flushBtn").onclick = () => act("flushBtn", "POST", "/api/system/cache/flush", () => "Cache cleared.");
+refresh(); setInterval(refresh, 3000);
+</script>
+</body>
+</html>

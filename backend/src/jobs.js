@@ -2,6 +2,7 @@
 const { query } = require("./db");
 const { getSettings } = require("./settings");
 const { notify } = require("./notify");
+const cache = require("./cache");
 
 async function runJobs() {
   const { graceMinutes } = await getSettings();
@@ -23,12 +24,14 @@ async function runJobs() {
     }
   }
 
+  if (late.length) await cache.flush();      // the seat map must show the freed rooms
+
   // 2. In use and past the end time.
   await query("UPDATE reservations SET status = 'completed' WHERE status = 'in_use' AND TIMESTAMP(reservation_date, time_out) <= NOW()");
 }
 
 function startJobs() {
-  const tick = () => runJobs().catch((err) => console.error("Job error:", err.message));
+  const tick = () => runJobs().catch((err) => require("./logger").error("Job error: " + err.message));
   tick();
   return setInterval(tick, 60 * 1000);
 }
