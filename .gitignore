@@ -10,3 +10,4 @@ preview_*.png
 # system files
 .DS_Store
 Thumbs.db
+logs/
