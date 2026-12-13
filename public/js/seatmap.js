@@ -271,10 +271,24 @@ function showPopup(room, event, card = document.getElementById("map-card"), popu
     const slot = slotAt(room, viewTime()) || ownTodaySlot(room);
     const mine = isMine(slot);
     const going = slot.start <= viewTime() && viewTime() < slot.end;
-    const today = slotsOn(room, dateKey(viewTime()))
-      .map((s) => `<span class="popup__slot${s === slot ? " popup__slot--now" : ""}">${formatRange(s.start, s.end)} · ${s.professor}</span>`)
+    const daySlots = slotsOn(room, dateKey(viewTime()));
+    const myOpen = daySlots.filter((s) => isMine(s) && s.end > Date.now());
+    const several = myOpen.length > 1;
+    const rowButton = (s) => {
+      if (!isMine(s) || s.end <= Date.now()) {
+        return "";
+      }
+      const ph = slotPhase(s);
+      return ph === "checkin"
+        ? `<button class="popup__mini popup__mini--yellow" data-checkin="${s.id}">On class</button>`
+        : ph === "inclass"
+          ? `<button class="popup__mini" data-end-slot="${s.id}">End early</button>`
+          : `<button class="popup__mini" data-cancel-slot="${s.id}">Cancel</button>`;
+    };
+    const today = daySlots
+      .map((s) => `<span class="popup__slot${s === slot ? " popup__slot--now" : ""}${several && isMine(s) ? " popup__slot--row" : ""}"><span>${formatRange(s.start, s.end)} · ${s.professor}</span>${several ? rowButton(s) : ""}</span>`)
       .join("");
-    const actions = mine
+    const actions = mine && !several
       ? `${slotPhase(slot) === "checkin" ? `<button class="popup__button popup__button--yellow" data-checkin="${slot.id}">On class</button>` : ""}
          ${slotPhase(slot) === "inclass"
            ? `<button class="popup__button" data-end-slot="${slot.id}">End class early</button>`

@@ -325,6 +325,8 @@
   .selection { order: 4; width: auto; height: auto; }
   .status { order: 5; width: auto; height: auto; }
   .reminder { order: 6; width: auto; height: auto; }
+  .reminder strong { -webkit-line-clamp: unset; display: block; overflow: visible; }
+  .reminder__course { white-space: normal; }
   .legend { order: 7; width: auto; height: auto; }
   .tip { order: 8; width: auto; height: auto; }
 
@@ -476,6 +478,26 @@
     flex-wrap: wrap;
     gap: 14px 28px;
     margin-top: 18px;
+  }
+
+  .ticket__row > div {
+    max-width: 100%;
+  }
+
+  .ticket__row strong {
+    white-space: normal;
+    overflow: visible;
+    overflow-wrap: anywhere;
+  }
+
+  .ticket__row--1 {
+    flex-direction: column;
+  }
+
+  .ticket__row--1 strong {
+    display: block;
+    font-size: 17px;
+    line-height: 21px;
   }
 
   .ticket__stub {

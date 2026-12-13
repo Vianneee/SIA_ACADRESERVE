@@ -447,6 +447,17 @@
   background: linear-gradient(90deg, #0A2250 0%, #12408F 100%);
   color: var(--white);
   box-shadow: 0 24px 60px -10px rgba(10, 33, 79, 0.16);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.reminder strong {
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  flex-shrink: 0;
 }
 
 .reminder__label {
@@ -488,8 +499,8 @@
 }
 
 .reminder strong {
-  display: block;
   font-size: 14px;
+  line-height: 18px;
 }
 
 .reminder__course {
@@ -497,11 +508,17 @@
   margin-top: 6px;
   font-size: 13px;
   color: #D3E1FA;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  flex-shrink: 0;
 }
 
 .reminder__chip {
   display: inline-block;
-  margin-top: 14px;
+  flex-shrink: 0;
+  align-self: flex-start;
+  margin-top: 10px;
   padding: 7px 12px;
   border-radius: 10px;
   background: var(--yellow);
@@ -557,13 +574,18 @@
 
 .reminder__buttons {
   display: flex;
+  align-items: stretch;
   gap: 8px;
-  margin-top: 12px;
+  margin-top: auto;
+  padding-top: 10px;
 }
 
 .reminder__buttons .reminder__cancel,
 .reminder__checkin {
+  box-sizing: border-box;
   flex: 1;
+  display: block;
+  padding: 0;
   width: auto;
   height: 40px;
   margin-top: 0;
@@ -575,7 +597,7 @@
 }
 
 .reminder__checkin {
-  border: 0;
+  border: 1.5px solid var(--yellow);
   background: var(--yellow);
   color: var(--navy);
 }
@@ -608,6 +630,33 @@
 .popup span.popup__slot {
   margin-top: 3px;
   font-size: 12px;
+}
+
+.popup span.popup__slot--row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.popup__mini {
+  flex-shrink: 0;
+  height: 24px;
+  padding: 0 10px;
+  border: 1.5px solid rgba(255, 255, 255, 0.45);
+  border-radius: 8px;
+  background: none;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--white);
+  cursor: pointer;
+}
+
+.popup__mini--yellow {
+  border: 0;
+  background: var(--yellow);
+  color: var(--navy);
 }
 
 .popup span.popup__slot--now {
@@ -823,6 +872,7 @@
 
 .reminder__note {
   display: block;
+  flex-shrink: 0;
   margin-top: 6px;
   font-size: 11px;
   color: #B7CBF2;

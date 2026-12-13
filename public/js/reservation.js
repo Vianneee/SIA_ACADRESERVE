@@ -48,6 +48,15 @@ function buildMiniMapSvg(floor, chosenRoom) {
   return svg;
 }
 
+// Already holding this room? A new time or another room is always a NEW reservation, so say so.
+function updateReserveTitles(room) {
+  const holdsRoom = slots.some((s) => s.room === room && isMine(s) && s.end > Date.now());
+  document.getElementById("save-reservation").textContent = holdsRoom ? "Add another reservation" : "Save reservation";
+  document.getElementById("form-title").textContent = holdsRoom
+    ? `Add another reservation · Room ${roomLabel(room)}`
+    : `Reserve Room ${roomLabel(room)}`;
+}
+
 function renderReserve() {
   if (selectedRoom === null) {
     goTo("map");
@@ -69,6 +78,8 @@ function renderReserve() {
   document.getElementById("form-title").textContent = `Reserve Room ${roomLabel(room)}`;
   document.getElementById("form-sub").textContent = `Floor ${floor} · ACAD Building · ${today}`;
   document.getElementById("notice-room").textContent = `Room ${roomLabel(room)}`;
+
+  updateReserveTitles(room);
 
   initCourseCombo();
   ["f-professor", "f-subject", "f-course", "f-section", "f-time-in", "f-time-out"].forEach((id) => {
