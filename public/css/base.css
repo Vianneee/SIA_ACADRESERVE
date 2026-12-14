@@ -142,3 +142,30 @@ body {
   letter-spacing: 0.14em;
   color: var(--yellow);
 }
+
+
+/* ---------- loading state: a spinner on a button while the server is working ---------- */
+.is-loading {
+  cursor: progress;
+  opacity: 0.8;
+}
+
+.is-loading::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 14px;
+  width: 14px;
+  height: 14px;
+  margin-top: -7px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: button-spin 0.7s linear infinite;
+}
+
+@keyframes button-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

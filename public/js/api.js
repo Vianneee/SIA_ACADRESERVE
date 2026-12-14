@@ -10,7 +10,78 @@ const API = {
   setupToken: ""     // proof that the PIN was right, used once to save the password
 };
 
+/* ---------- loading state ----------
+   Any button that starts a request that saves something (log in, save, cancel, upload...) shows a spinner and
+   can't be pressed again until the server answers. This is done here once, so every button gets it. */
+let lastPressed = { el: null, at: 0 };
+
+document.addEventListener("click", (event) => {
+  const button = event.target.closest("button, .btn");
+  if (button && button.classList.contains("is-loading")) {
+    event.preventDefault();
+    event.stopImmediatePropagation();   // a second tap while waiting does nothing
+    return;
+  }
+  lastPressed = { el: button, at: Date.now() };
+}, true);
+
+// Enter in a text box submits too: use the screen's main button for the spinner
+document.addEventListener("keydown", (event) => {
+  if (event.key !== "Enter" || !event.target.matches("input")) {
+    return;
+  }
+  const main = document.querySelector(".screen.active .btn--yellow, .modal:not([hidden]) .btn--yellow");
+  lastPressed = { el: main, at: Date.now() };
+}, true);
+
+function startLoading(method) {
+  let button = null;
+  if (method !== "GET" && lastPressed.el && Date.now() - lastPressed.at < 2500) {
+    button = lastPressed.el;
+  } else {
+    // a follow-up request of something already running (for example loading the map after log in)
+    button = document.querySelector(".is-loading");
+  }
+  if (!button || !button.isConnected) {
+    return () => {};
+  }
+  const count = Number(button.dataset.loading || 0) + 1;
+  button.dataset.loading = count;
+  if (count === 1) {
+    button.classList.add("is-loading");
+    button.setAttribute("aria-busy", "true");
+    if (getComputedStyle(button).position === "static") {
+      button.style.position = "relative";
+      button.dataset.madeRelative = "1";
+    }
+  }
+  return () => {
+    // wait a moment so a chain of requests doesn't flicker the button back and forth
+    setTimeout(() => {
+      const left = Number(button.dataset.loading || 1) - 1;
+      button.dataset.loading = left;
+      if (left <= 0) {
+        button.classList.remove("is-loading");
+        button.removeAttribute("aria-busy");
+        if (button.dataset.madeRelative) {
+          button.style.position = "";
+          delete button.dataset.madeRelative;
+        }
+      }
+    }, 250);
+  };
+}
+
 API.call = async function (method, url, body) {
+  const done = startLoading(method);
+  try {
+    return await API.request(method, url, body);
+  } finally {
+    done();
+  }
+};
+
+API.request = async function (method, url, body) {
   const options = { method, headers: {}, credentials: "same-origin" };
   if (body !== undefined) {
     options.headers["Content-Type"] = "application/json";
@@ -62,6 +133,22 @@ API.ready = (async function () {
     /* no server: demo mode */
   }
 })();
+
+// After a reload the browser still has its login cookie, so ask the server who this is
+// and open the app again instead of showing the welcome screen.
+API.restoreSession = async function () {
+  await API.ready;
+  if (!API.live || API.user) {
+    return;
+  }
+  try {
+    await liveSignIn();
+  } catch (error) {
+    /* not logged in (or the session ended): stay on the welcome screen */
+  }
+};
+
+window.addEventListener("load", () => API.restoreSession());
 
 /* ---------- accounts ---------- */
 async function liveLogIn(email, password, error) {

@@ -93,7 +93,7 @@ function renderReserve() {
 
   initCourseCombo();
   initSubjectCombo("f-subject", "subject-list", "f-subject-code", "f-course");
-  ["f-professor", "f-subject", "f-subject-code", "f-course", "f-section", "f-time-in", "f-time-out"].forEach((id) => {
+  ["f-subject", "f-subject-code", "f-course", "f-section", "f-time-in", "f-time-out"].forEach((id) => {
     document.getElementById(id).value = "";
   });
   document.getElementById("f-year").value = "";
@@ -347,8 +347,6 @@ function prefillReserveForm(room) {
   const saved = loadProfiles()[userEmail.toLowerCase()] || {};
   const own = myClassInRoom(room);
 
-  fillIfEmpty("f-professor", saved.professor || (own && own.professor) || profile.name);
-
   if (own) {
     const [ownName, ownCode] = splitSubject(own.subject);
     fillIfEmpty("f-subject", ownName);
@@ -482,7 +480,8 @@ function saveReservation() {
   const error = document.getElementById("reserve-error");
   const read = (id) => document.getElementById(id).value.trim();
 
-  const professor = read("f-professor");
+  // the reservation is always made under the logged-in account, so there is no name to type
+  const professor = API.live && API.user ? API.user.full_name : profile.name;
   const subjectName = read("f-subject");
   const subjectCode = read("f-subject-code").toUpperCase();
   const subject = joinSubject(subjectName, subjectCode);
@@ -493,7 +492,7 @@ function saveReservation() {
   const timeIn = read("f-time-in");
   const timeOut = read("f-time-out");
 
-  if (!professor || !subjectName || !subjectCode || !course || !year || !section || !date) {
+  if (!subjectName || !subjectCode || !course || !year || !section || !date) {
     error.textContent = "Please fill in every field before saving.";
     return;
   }
