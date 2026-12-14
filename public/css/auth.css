@@ -468,3 +468,10 @@
 .pass__error--setpass { top: 362px; }
 
 .pass__button--setpass { top: 386px; }
+
+/* password reset: no college box, so the rest moves up into its place */
+.field--college[hidden] { display: none; }
+.setpass--reset .field--pw1 { top: 148px; }
+.setpass--reset .field--pw2 { top: 222px; }
+.setpass--reset .pass__error--setpass { top: 288px; }
+.setpass--reset .pass__button--setpass { top: 312px; }

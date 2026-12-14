@@ -238,6 +238,9 @@ async function liveSendPin(email, error, isResend = false) {
   pendingEmail = email;
   pinIssuedAt = Date.now();
   document.getElementById("pin-email").textContent = pendingEmail;
+  document.getElementById("pin-note").textContent = authFlow === "reset"
+    ? "Enter it below to confirm it's you, then choose a new password."
+    : "Enter it below to confirm your email. You only need a PIN once, to register.";
   clearPinBoxes();
   startResendTimer();
   if (!isResend) {
@@ -265,7 +268,7 @@ async function liveVerifyPin(entered, error) {
 
 async function liveSetPassword(password, college, error) {
   try {
-    await API.call("POST", "/api/auth/set-password", { setupToken: API.setupToken, password, college_code: college });
+    await API.call("POST", "/api/auth/set-password", { setupToken: API.setupToken, password, college_code: authFlow === "reset" ? undefined : college });
     API.setupToken = "";
     await liveSignIn();
   } catch (err) {

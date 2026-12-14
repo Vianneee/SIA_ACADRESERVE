@@ -305,7 +305,7 @@ function showPopup(room, event, card = document.getElementById("map-card"), popu
       <em class="popup__note">${dateKey(viewTime()) === dateKey(Date.now()) ? "Booked today" : "Booked on " + dayLabel(viewTime())}</em>
       ${today}
       ${actions}
-      ${canUseRoom(room) ? `<button class="popup__button popup__button--yellow" data-reserve-room="${room}">Reserve a different time</button>` : ""}`;
+      ${canUseRoom(room) ? `<button class="popup__button popup__button--yellow" data-reserve-room="${room}">Reserve this room for another time</button>` : ""}`;
   }
   popup.hidden = false;
 

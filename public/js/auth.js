@@ -53,9 +53,9 @@ const MIN_PASSWORD_LENGTH = 8;
 const MAX_FAILED_LOGINS = 5;
 const LOCK_SECONDS = 30;
 
-let authMode = "signin"; // "signin" | "register" | "reset"
+let authMode = "signin";   // "signin" | "register" | "reset"
 let authFlow = "register"; // what the PIN screen is for: "register" | "reset"
-let pendingEmail = ""; // email waiting for its PIN, not logged in yet
+let pendingEmail = "";     // email waiting for its PIN, not logged in yet
 let pinIssuedAt = 0;
 let failedLogins = 0;
 let lockedUntil = 0;
@@ -84,13 +84,8 @@ function makeSalt() {
 async function hashPassword(password, salt) {
   const text = salt + ":" + password;
   if (window.crypto && window.crypto.subtle) {
-    const buffer = await window.crypto.subtle.digest(
-      "SHA-256",
-      new TextEncoder().encode(text),
-    );
-    return [...new Uint8Array(buffer)]
-      .map((b) => b.toString(16).padStart(2, "0"))
-      .join("");
+    const buffer = await window.crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+    return [...new Uint8Array(buffer)].map((b) => b.toString(16).padStart(2, "0")).join("");
   }
   let h = 5381;
   for (const ch of text) {
@@ -103,29 +98,26 @@ const AUTH_TEXT = {
   signin: {
     title: "Welcome back, Professor",
     text: "Log in with your university email and password.",
-    switchLabel: "New professor? Register",
+    switchLabel: "New professor? Register"
   },
   register: {
     title: "Create your account",
     text: "Enter your university email and we'll send a one-time PIN to your inbox. You only need the PIN once, to register.",
-    switchLabel: "Already registered? Log in",
+    switchLabel: "Already registered? Log in"
   },
   reset: {
     title: "Reset your password",
     text: "Enter your university email and we'll send a one-time PIN to confirm it's you.",
-    switchLabel: "Back to log in",
-  },
+    switchLabel: "Back to log in"
+  }
 };
 
 function setAuthMode(mode) {
   authMode = mode;
-  document
-    .getElementById("screen-login")
-    .classList.toggle("login--signin", mode === "signin");
+  document.getElementById("screen-login").classList.toggle("login--signin", mode === "signin");
   document.getElementById("auth-title").textContent = AUTH_TEXT[mode].title;
   document.getElementById("auth-text").textContent = AUTH_TEXT[mode].text;
-  document.getElementById("auth-switch").textContent =
-    AUTH_TEXT[mode].switchLabel;
+  document.getElementById("auth-switch").textContent = AUTH_TEXT[mode].switchLabel;
   document.getElementById("auth-forgot").hidden = mode !== "signin";
   document.getElementById("email-error").textContent = "";
   document.getElementById("password-input").value = "";
@@ -154,8 +146,7 @@ async function logIn() {
   const error = document.getElementById("email-error");
 
   if (!validEmail(email)) {
-    error.textContent =
-      "Please enter a valid email, like prof.name@university.edu.";
+    error.textContent = "Please enter a valid email, like prof.name@university.edu.";
     return;
   }
   if (!password) {
@@ -172,8 +163,7 @@ async function logIn() {
   }
 
   const account = loadAccounts()[email.toLowerCase()];
-  const ok =
-    account && (await hashPassword(password, account.salt)) === account.hash;
+  const ok = account && (await hashPassword(password, account.salt)) === account.hash;
 
   if (!ok) {
     failedLogins += 1;
@@ -182,8 +172,7 @@ async function logIn() {
       lockedUntil = Date.now() + LOCK_SECONDS * 1000;
       error.textContent = `Too many tries. Please wait ${LOCK_SECONDS} seconds.`;
     } else {
-      error.textContent =
-        "Email or password is not correct. New here? Tap Register.";
+      error.textContent = "Email or password is not correct. New here? Tap Register.";
     }
     return;
   }
@@ -199,8 +188,7 @@ function sendPin() {
   const accounts = loadAccounts();
 
   if (!validEmail(email)) {
-    error.textContent =
-      "Please enter a valid email, like prof.name@university.edu.";
+    error.textContent = "Please enter a valid email, like prof.name@university.edu.";
     return;
   }
   if (API.live) {
@@ -212,8 +200,7 @@ function sendPin() {
     return;
   }
   if (authMode === "reset" && !accounts[email.toLowerCase()]) {
-    error.textContent =
-      "No account found for this email. Please register first.";
+    error.textContent = "No account found for this email. Please register first.";
     return;
   }
 
@@ -224,6 +211,9 @@ function sendPin() {
   pinIssuedAt = Date.now();
 
   document.getElementById("pin-email").textContent = pendingEmail;
+  document.getElementById("pin-note").textContent = authFlow === "reset"
+    ? "Enter it below to confirm it's you, then choose a new password."
+    : "Enter it below to confirm your email. You only need a PIN once, to register.";
   document.getElementById("demo-pin").textContent = currentPin;
   clearPinBoxes();
   startResendTimer();
@@ -231,9 +221,7 @@ function sendPin() {
 }
 
 function verifyPin() {
-  const entered = [...document.querySelectorAll(".pin-box")]
-    .map((box) => box.value)
-    .join("");
+  const entered = [...document.querySelectorAll(".pin-box")].map((box) => box.value).join("");
   const error = document.getElementById("pin-error");
 
   if (API.live) {
@@ -241,13 +229,11 @@ function verifyPin() {
     return;
   }
   if (Date.now() - pinIssuedAt > PIN_LIFETIME_MINUTES * 60 * 1000) {
-    error.textContent =
-      "This PIN has expired. Tap Resend PIN to get a new one.";
+    error.textContent = "This PIN has expired. Tap Resend PIN to get a new one.";
     return;
   }
   if (entered !== currentPin) {
-    error.textContent =
-      "That PIN doesn't match. Please check the code and try again.";
+    error.textContent = "That PIN doesn't match. Please check the code and try again.";
     return;
   }
 
@@ -261,15 +247,17 @@ function openSetPassword() {
   stopResendTimer();
 
   const reset = authFlow === "reset";
-  document.getElementById("setpass-title").textContent = reset
-    ? "Choose a new password"
-    : "Create your password";
+  document.getElementById("setpass-title").textContent = reset ? "Choose a new password" : "Create your password";
   document.getElementById("pw-new").value = "";
   document.getElementById("pw-confirm").value = "";
   document.getElementById("pw-error").textContent = "";
-  document.getElementById("pw-college").value = reset
-    ? accountCollege(pendingEmail)
-    : "";
+  document.getElementById("pw-college").value = reset ? accountCollege(pendingEmail) : "";
+  // The college is chosen once, at registration; a password reset only changes the password.
+  document.querySelector(".field--college").hidden = reset;
+  document.getElementById("screen-setpass").classList.toggle("setpass--reset", reset);
+  document.getElementById("setpass-text").textContent = reset
+    ? "Email confirmed. Choose a new password (8+ characters)."
+    : "Email confirmed. Pick your college and a password (8+ characters).";
   goTo("setpass");
 }
 
@@ -288,7 +276,7 @@ async function savePassword() {
   }
 
   const college = document.getElementById("pw-college").value;
-  if (!college) {
+  if (!college && authFlow !== "reset") {
     error.textContent = "Choose your college.";
     return;
   }
@@ -306,7 +294,7 @@ async function savePassword() {
     salt,
     hash: await hashPassword(password, salt),
     createdAt: accounts[key] ? accounts[key].createdAt : Date.now(),
-    updatedAt: Date.now(),
+    updatedAt: Date.now()
   };
   saveAccounts(accounts);
   signIn(pendingEmail);
@@ -334,9 +322,7 @@ document.getElementById("pw-save").addEventListener("click", savePassword);
 document.getElementById("auth-switch").addEventListener("click", () => {
   setAuthMode(authMode === "signin" ? "register" : "signin");
 });
-document
-  .getElementById("auth-forgot")
-  .addEventListener("click", () => setAuthMode("reset"));
+document.getElementById("auth-forgot").addEventListener("click", () => setAuthMode("reset"));
 document.getElementById("pin-change-email").addEventListener("click", () => {
   goTo("login");
   setAuthMode(authFlow);
@@ -352,13 +338,11 @@ document.getElementById("email-input").addEventListener("keydown", (event) => {
     sendPin();
   }
 });
-document
-  .getElementById("password-input")
-  .addEventListener("keydown", (event) => {
-    if (event.key === "Enter") {
-      logIn();
-    }
-  });
+document.getElementById("password-input").addEventListener("keydown", (event) => {
+  if (event.key === "Enter") {
+    logIn();
+  }
+});
 ["pw-new", "pw-confirm"].forEach((id) => {
   document.getElementById(id).addEventListener("keydown", (event) => {
     if (event.key === "Enter") {
@@ -389,9 +373,7 @@ pinBoxes.forEach((box, index) => {
 
   box.addEventListener("paste", (event) => {
     event.preventDefault();
-    const digits = (event.clipboardData.getData("text") || "")
-      .replace(/\D/g, "")
-      .slice(0, 6);
+    const digits = (event.clipboardData.getData("text") || "").replace(/\D/g, "").slice(0, 6);
     pinBoxes.forEach((b, i) => {
       b.value = digits[i] || "";
       b.classList.toggle("filled", b.value !== "");
