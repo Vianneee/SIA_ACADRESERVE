@@ -225,7 +225,7 @@ function renderReminder() {
     : `<button class="reminder__checkin" data-checkin="${slot.id}" ${shownPhase === "upcoming" ? "disabled" : ""}>On class</button>
        <button class="reminder__cancel" data-cancel-slot="${slot.id}">Cancel</button>`;
   const note = shownPhase === "upcoming"
-    ? `<span class="reminder__note">15-minute timer starts at ${clockText(slot.start)}</span>`
+    ? `<span class="reminder__note">Check-in opens at ${clockText(slot.start - CHECK_IN_GRACE_MINUTES * MINUTE)} (15 min before)</span>`
     : "";
 
   box.hidden = false;

@@ -72,7 +72,9 @@ async function lookup(conn, row, semesterId) {
   if (!courseText || courseText === "-") throw bad("Missing course.");
   let course = await get("SELECT course_id FROM courses WHERE course_code = ? OR course_name = ? LIMIT 1", [courseText, courseText]);
   if (!course) {
-    const college = await get("SELECT college_id FROM colleges ORDER BY college_id LIMIT 1");
+    // a course the system does not know yet goes under the college named in the row (code or name), else the first one
+    const college = (row.college && await get("SELECT college_id FROM colleges WHERE college_code = ? OR college_name = ? LIMIT 1", [String(row.college).trim(), String(row.college).trim()]))
+      || await get("SELECT college_id FROM colleges ORDER BY college_id LIMIT 1");
     const code = courseText.replace(/[^A-Za-z0-9]/g, "").slice(0, 10) || "COURSE";
     await conn.query("INSERT IGNORE INTO courses (college_id, course_code, course_name) VALUES (?, ?, ?)", [college.college_id, code, courseText.slice(0, 100)]);
     course = await get("SELECT course_id FROM courses WHERE course_code = ?", [code]);

@@ -5,7 +5,8 @@ const MINUTE = 60 * 1000;
 const SLOT_MINUTES = 30;
 const DAY_START_HOUR = 7;   // 7:00 AM
 const DAY_END_HOUR = 19;    // 7:00 PM
-const CHECK_IN_GRACE_MINUTES = 15;
+const CHECK_IN_GRACE_MINUTES = 15;   // check-in opens this long before the start
+const CHECK_IN_LATE_MINUTES = 5;     // a professor may be this late; then the room is released
 const STORAGE_KEY = "acadReserveSlots";
 
 let slots = [];
@@ -71,9 +72,20 @@ function roomState(room, selected, at) {
   return viewAt === null && ownTodaySlot(room) ? "yours" : "available";
 }
 
-// "BSIT · 1st Year · A" (leaves out empty parts)
+// Professors type only the section letter ("A"); older entries may say "SECTION C".
+function sectionLetter(value) {
+  return String(value || "").replace(/^section\s*/i, "").trim().toUpperCase().slice(0, 10);
+}
+
+// "A" shows as "Section A"; anything longer (like "IT-3") is shown as it is
+function sectionLabel(value) {
+  const text = String(value || "").trim();
+  return /^[A-Za-z0-9]{1,3}$/.test(text) ? "Section " + text.toUpperCase() : text.replace(/^section\s*/i, "Section ");
+}
+
+// "BSIT · 1st Year · Section A" (leaves out empty parts)
 function classLine(item) {
-  return [item.course, item.year, item.section].filter((part) => part && part !== "-").join(" · ");
+  return [item.course, item.year, item.section && item.section !== "-" ? sectionLabel(item.section) : item.section].filter((part) => part && part !== "-").join(" · ");
 }
 
 function ownTodaySlot(room) {
@@ -107,7 +119,8 @@ function ownSlots() {
 }
 
 function graceDeadline(slot) {
-  return Math.max(slot.start, slot.createdAt) + CHECK_IN_GRACE_MINUTES * MINUTE;
+  // check-in opens 15 minutes before the start and closes 5 minutes after it; a late booking gets 15 minutes from the booking
+  return Math.max(slot.start + CHECK_IN_LATE_MINUTES * MINUTE, (slot.createdAt || 0) + CHECK_IN_GRACE_MINUTES * MINUTE);
 }
 
 function slotPhase(slot, now = Date.now()) {

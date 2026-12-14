@@ -285,6 +285,7 @@ function renderProfessorList() {
 }
 
 function renderAdmin() {
+  initSubjectCombo("a-subject", "a-subject-list", "a-subject-code", "a-course");
   updateProfile();
   document.getElementById("admin-crumb").textContent = "ACAD Building  ›  Admin  ›  Semester schedules";
 
@@ -561,9 +562,14 @@ function addOneClass() {
     return;
   }
 
+  if (!read("a-subject") || !read("a-subject-code")) {
+    error.textContent = "Enter both the subject name and the subject code.";
+    return;
+  }
+
   const data = {
-    email: professor.email, name: professor.name, subject: read("a-subject"),
-    course: read("a-course"), year: read("a-year"), section: read("a-section"),
+    email: professor.email, name: professor.name, subject: joinSubject(read("a-subject"), read("a-subject-code").toUpperCase()), subjectCode: read("a-subject-code").toUpperCase(),
+    course: read("a-course"), year: read("a-year"), section: sectionLetter(read("a-section")),
     room: read("a-room"), day: Number(read("a-day")),
     timeIn: read("a-in"), timeOut: read("a-out"),
     college: read("p-college"),
@@ -583,7 +589,7 @@ function addOneClass() {
   }
 
   error.textContent = "";
-  ["a-subject", "a-course", "a-section", "a-room", "a-in", "a-out"].forEach((id) => {
+  ["a-subject", "a-subject-code", "a-course", "a-section", "a-room", "a-in", "a-out"].forEach((id) => {
     document.getElementById(id).value = "";
   });
   showRoomHint();

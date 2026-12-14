@@ -27,11 +27,19 @@ async function resolveNames(conn, body, user) {
 
   let subjectId = body.subject_id;
   if (!subjectId) {
-    const [namePart, codePart] = String(body.subject || "").split("·").map((t) => t.trim());
+    // The form sends the subject name and code as separate fields; older clients send "Name · CODE" in one.
+    const explicit = body.subject_name && body.subject_code;
+    const [namePart, codePart] = explicit
+      ? [String(body.subject_name).trim(), String(body.subject_code).trim()]
+      : String(body.subject || "").split("·").map((t) => t.trim());
     const name = namePart || "";
     const code = (codePart || name).slice(0, 15).toUpperCase();
     if (!name) throw bad("Enter the subject.");
-    const [[found]] = await conn.query("SELECT subject_id FROM subjects WHERE subject_code = ? OR subject_name = ? LIMIT 1", [code, name]);
+    if (explicit && !code) throw bad("Enter the subject code.");
+    // a subject is identified by its code (subject_code is UNIQUE), so a known code reuses that subject
+    const [[found]] = explicit
+      ? await conn.query("SELECT subject_id FROM subjects WHERE subject_code = ? LIMIT 1", [code])
+      : await conn.query("SELECT subject_id FROM subjects WHERE subject_code = ? OR subject_name = ? LIMIT 1", [code, name]);
     if (found) subjectId = found.subject_id;
     else subjectId = (await conn.query("INSERT INTO subjects (subject_code, subject_name) VALUES (?, ?)", [code, name.slice(0, 100)]))[0].insertId;
   }
@@ -97,6 +105,26 @@ router.post("/", requireRole("Professor"), wrap(async (req, res) => {
       throw bad(`You already have ${settings.maxActiveBookings} active reservations. Finish or cancel one first.`);
     }
 
+    // A professor can't be in two rooms at once: no overlap with their own reservations or classes.
+    const [ownClash] = await conn.query(
+      `SELECT rm.room_label, r.time_in, r.time_out FROM reservations r JOIN rooms rm ON rm.room_id = r.room_id
+        WHERE r.professor_id = ? AND r.reservation_date = ? AND r.status IN ('reserved','in_use')
+          AND r.time_in < ? AND r.time_out > ? LIMIT 1`,
+      [req.user.user_id, date, toTime(outMin), toTime(inMin)]
+    );
+    if (ownClash.length) throw bad(`You already have Room ${ownClash[0].room_label} reserved during that time. Cancel it first, or choose another time.`);
+
+    const [ownClass] = await conn.query(
+      `SELECT rm.room_label FROM class_schedules cs
+         JOIN semesters sem ON sem.semester_id = cs.semester_id JOIN rooms rm ON rm.room_id = cs.room_id
+        WHERE cs.professor_id = ? AND cs.day_of_week = ? AND ? BETWEEN sem.start_date AND sem.end_date
+          AND cs.time_start < ? AND cs.time_end > ?
+          AND NOT EXISTS (SELECT 1 FROM class_cancellations cc WHERE cc.schedule_id = cs.schedule_id AND cc.cancel_date = ?)
+        LIMIT 1`,
+      [req.user.user_id, dayName(date), date, toTime(outMin), toTime(inMin), date]
+    );
+    if (ownClass.length) throw bad(`You already have a class in Room ${ownClass[0].room_label} during that time.`);
+
     // Conflicts with other reservations and with scheduled classes.
     const [clash] = await conn.query(
       `SELECT 1 FROM reservations
@@ -146,7 +174,7 @@ router.post("/", requireRole("Professor"), wrap(async (req, res) => {
   });
 
   await notify(req.user.user_id, "Booking Confirmed",
-    `Room ${result.room_label} is reserved on ${date}, ${time_in} to ${time_out}. Scan the room QR and tap "I am here" within ${settings.graceMinutes} minutes of the start.`,
+    `Room ${result.room_label} is reserved on ${date}, ${time_in} to ${time_out}. Scan the room QR and tap "I am here" from ${settings.graceMinutes} minutes before the start until ${settings.lateMinutes} minutes after it.`,
     { reservationId: result.reservation_id, email: true });
   res.status(201).json(result);
 }));
@@ -177,17 +205,18 @@ async function ownReservation(req) {
   return row;
 }
 
-// "I am here": only the booking professor, only from the start time until the grace time ends.
+// "I am here": only the booking professor, from graceMinutes before the start until lateMinutes after it
+// (a booking made inside that window can check in until graceMinutes after it was booked).
 router.post("/:id/check-in", requireRole("Professor"), wrap(async (req, res) => {
   const row = await ownReservation(req);
   const settings = await getSettings();
   if (row.status !== "reserved") throw bad("This reservation can't be checked in.");
   const [ok] = await query(
-    `SELECT 1 AS ok FROM DUAL WHERE NOW() >= TIMESTAMP(?, ?)
-        AND NOW() < GREATEST(TIMESTAMP(?, ?), ?) + INTERVAL ? MINUTE`,
-    [row.reservation_date, row.time_in, row.reservation_date, row.time_in, row.created_at, settings.graceMinutes]
+    `SELECT 1 AS ok FROM DUAL WHERE NOW() >= TIMESTAMP(?, ?) - INTERVAL ? MINUTE
+        AND NOW() < GREATEST(TIMESTAMP(?, ?) + INTERVAL ? MINUTE, ? + INTERVAL ? MINUTE)`,
+    [row.reservation_date, row.time_in, settings.graceMinutes, row.reservation_date, row.time_in, settings.lateMinutes, row.created_at, settings.graceMinutes]
   );
-  if (!ok) throw bad(`Check-in opens at the start time and closes ${settings.graceMinutes} minutes later.`);
+  if (!ok) throw bad(`Check-in opens ${settings.graceMinutes} minutes before the start time and closes ${settings.lateMinutes} minutes after it.`);
   await query("UPDATE reservations SET status = 'in_use', checked_in_at = NOW() WHERE reservation_id = ?", [row.reservation_id]);
   res.json({ ok: true });
 }));

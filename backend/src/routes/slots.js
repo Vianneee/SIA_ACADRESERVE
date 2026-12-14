@@ -21,7 +21,7 @@ const hhmm = (t) => String(t).slice(0, 5);
 // The calendar is the same for everybody, so it is cached; only "mine" is filled in per visitor.
 async function loadSlots(days) {
   const { date: today, time: nowTime } = await dbNow();
-  const { graceMinutes } = await getSettings();
+  const { lateMinutes } = await getSettings();
   const last = addDays(today, days);
   const out = [];
 
@@ -77,7 +77,7 @@ async function loadSlots(days) {
       const key = k.schedule_id + "|" + date;
       if (cancelled.has(key)) return;
       // A scheduled class nobody checked in to within the grace time gives the room back, like a reservation.
-      if (date === today && !checkedIn.has(key) && toMinutes(nowTime) > toMinutes(hhmm(k.time_start)) + graceMinutes
+      if (date === today && !checkedIn.has(key) && toMinutes(nowTime) > toMinutes(hhmm(k.time_start)) + lateMinutes
           && toMinutes(nowTime) < toMinutes(hhmm(k.time_end))) return;
       out.push({
         id: `c${k.schedule_id}-${date}`, scheduleId: k.schedule_id, room: k.room_label, source: "admin",

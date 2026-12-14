@@ -295,13 +295,20 @@
             </div>
 
             <div class="form__row">
-              <label class="field--332">
+              <label class="field--240">
                 <span class="form__label">PROFESSOR NAME</span>
                 <input id="f-professor" class="form__input" type="text" placeholder="Prof. Maria Reyes">
               </label>
-              <label class="field--332">
+              <label class="field--260">
                 <span class="form__label">SUBJECT NAME</span>
-                <input id="f-subject" class="form__input" type="text" placeholder="Calculus II · MATH 201">
+                <div class="combo">
+                  <input id="f-subject" class="form__input" type="text" maxlength="100" autocomplete="off" placeholder="Type or pick a subject">
+                  <ul id="subject-list" class="combo__list" hidden></ul>
+                </div>
+              </label>
+              <label class="field--120">
+                <span class="form__label">CODE</span>
+                <input id="f-subject-code" class="form__input" type="text" maxlength="15" placeholder="MATH 201">
               </label>
             </div>
 
@@ -324,8 +331,8 @@
                 </select>
               </label>
               <label class="field--160">
-                <span class="form__label">SECTION</span>
-                <input id="f-section" class="form__input" type="text" placeholder="Section A">
+                <span class="form__label">SECTION LETTER</span>
+                <input id="f-section" class="form__input" type="text" maxlength="3" autocomplete="off" style="text-transform:uppercase" placeholder="A">
               </label>
             </div>
 
@@ -351,7 +358,7 @@
               <p>
                 Your course, year and section will be visible to other professors for transparency.
                 Once saved, <span id="notice-room">Room 205</span> is held for your time slot. Tap
-                "On class" within 15 minutes of your start time, or the room is released automatically.
+                "On class" from 15 minutes before your start time until 5 minutes after it, or the room is released.
               </p>
             </div>
 
@@ -526,8 +533,15 @@
 
               <div class="grid2">
                 <label>
-                  <span class="form__label">SUBJECT</span>
-                  <input id="a-subject" class="form__input" type="text" placeholder="Calculus II · MATH 201">
+                  <span class="form__label">SUBJECT NAME</span>
+                  <div class="combo">
+                    <input id="a-subject" class="form__input" type="text" maxlength="100" autocomplete="off" placeholder="Type or pick a subject">
+                    <ul id="a-subject-list" class="combo__list" hidden></ul>
+                  </div>
+                </label>
+                <label>
+                  <span class="form__label">SUBJECT CODE</span>
+                  <input id="a-subject-code" class="form__input" type="text" maxlength="15" placeholder="MATH 201">
                 </label>
                 <label>
                   <span class="form__label">COURSE</span>
@@ -543,8 +557,8 @@
                   </select>
                 </label>
                 <label>
-                  <span class="form__label">SECTION</span>
-                  <input id="a-section" class="form__input" type="text" placeholder="A">
+                  <span class="form__label">SECTION LETTER</span>
+                  <input id="a-section" class="form__input" type="text" maxlength="3" style="text-transform:uppercase" placeholder="A">
                 </label>
                 <label>
                   <span class="form__label">ROOM</span>
@@ -700,7 +714,7 @@
             <li><b>Reserve (professors).</b> Sign in, pick a free time in 30-minute steps and save. Your details fill in automatically.</li>
             <li><b>Viewing a different time.</b> The map shows the "Viewing" date and time at the top of the map card, and it starts at now. Change the date or time there to see which rooms are free, reserved or in class at that moment, for example tomorrow at 9:00 AM. Tap "Now" to come back to the present. A reservation made for another day does not color the room today, so change the date to see it.</li>
             <li><b>Red rooms.</b> Engineering and Medicine rooms can only be reserved by faculty of that college. Hover over a room to see its name.</li>
-            <li><b>Tap "I am here".</b> Check in within 15 minutes of your start time, or the room is released to others.</li>
+            <li><b>Tap "I am here".</b> Check-in opens 15 minutes before your start time. You can be up to 5 minutes late; after that the room is released to others.</li>
             <li><b>Finished early?</b> Tap "End class early" to free the room. A class can't be extended, so reserve the full length you need.</li>
           </ol>
           <div class="modal__buttons">
@@ -738,6 +752,7 @@
     <script src="js/auth.js"></script>
     <script src="js/state.js"></script>
     <script src="js/seatmap.js"></script>
+    <script src="js/subjects.js"></script>
     <script src="js/reservation.js"></script>
     <script src="js/admin.js"></script>
     <script src="js/schedule-views.js"></script>

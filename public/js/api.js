@@ -6,8 +6,8 @@
    ========================================================== */
 const API = {
   live: false,
-  user: null, // who is logged in: { full_name, email, role, college_code }
-  setupToken: "", // proof that the PIN was right, used once to save the password
+  user: null,        // who is logged in: { full_name, email, role, college_code }
+  setupToken: ""     // proof that the PIN was right, used once to save the password
 };
 
 API.call = async function (method, url, body) {
@@ -20,9 +20,7 @@ API.call = async function (method, url, body) {
   try {
     response = await fetch(url, options);
   } catch (error) {
-    throw new Error(
-      "Can't reach the server. Check your connection and try again.",
-    );
+    throw new Error("Can't reach the server. Check your connection and try again.");
   }
   let data = {};
   try {
@@ -58,9 +56,7 @@ API.ready = (async function () {
         bookingRules.maxActiveBookings = lookups.settings.maxActiveBookings;
         bookingRules.maxHours = lookups.settings.maxHours;
       }
-      document
-        .querySelectorAll(".login__demo")
-        .forEach((el) => (el.hidden = true));
+      document.querySelectorAll(".login__demo").forEach((el) => (el.hidden = true));
     }
   } catch (error) {
     /* no server: demo mode */
@@ -95,29 +91,19 @@ function profileFor(user) {
   if (user.role === "Administrator") {
     return { name: "Admin", initials: "AD", college: "" };
   }
-  const words = user.email
-    .split("@")[0]
-    .split(/[._-]+/)
-    .filter(Boolean);
+  const words = user.email.split("@")[0].split(/[._-]+/).filter(Boolean);
   const last = words.length ? words[words.length - 1] : user.email;
   return {
-    name:
-      user.role === "Professor"
-        ? "Prof. " + last.charAt(0).toUpperCase() + last.slice(1)
-        : last,
-    initials:
-      words
-        .slice(0, 2)
-        .map((word) => word.charAt(0).toUpperCase())
-        .join("") || "?",
-    college: user.college_code || "",
+    name: user.role === "Professor" ? "Prof. " + last.charAt(0).toUpperCase() + last.slice(1) : last,
+    initials: words.slice(0, 2).map((word) => word.charAt(0).toUpperCase()).join("") || "?",
+    college: user.college_code || ""
   };
 }
 
 async function liveSendPin(email, error, isResend = false) {
   error.textContent = "";
   try {
-    if (authMode === "reset" || (authFlow === "reset" && isResend)) {
+    if (authMode === "reset" || authFlow === "reset" && isResend) {
       await API.call("POST", "/api/auth/forgot", { email });
     } else {
       await API.call("POST", "/api/auth/register", { email });
@@ -147,7 +133,7 @@ async function liveVerifyPin(entered, error) {
     const result = await API.call("POST", "/api/auth/verify-pin", {
       email: pendingEmail,
       pin: entered,
-      purpose: authFlow === "reset" ? "password_reset" : "registration",
+      purpose: authFlow === "reset" ? "password_reset" : "registration"
     });
     API.setupToken = result.setupToken;
   } catch (err) {
@@ -159,11 +145,7 @@ async function liveVerifyPin(entered, error) {
 
 async function liveSetPassword(password, college, error) {
   try {
-    await API.call("POST", "/api/auth/set-password", {
-      setupToken: API.setupToken,
-      password,
-      college_code: college,
-    });
+    await API.call("POST", "/api/auth/set-password", { setupToken: API.setupToken, password, college_code: college });
     API.setupToken = "";
     await liveSignIn();
   } catch (err) {
@@ -203,13 +185,11 @@ function slotFromServer(item) {
     section: item.section,
     start,
     end: timeOn(item.date, item.end),
-    createdAt: item.createdAt
-      ? new Date(item.createdAt.replace(" ", "T")).getTime()
-      : start,
+    createdAt: item.createdAt ? new Date(item.createdAt.replace(" ", "T")).getTime() : start,
     checkedIn: item.checkedIn,
     source: item.source,
     scheduleId: item.scheduleId || null,
-    reservationId: item.reservationId || null,
+    reservationId: item.reservationId || null
   };
 }
 
@@ -234,9 +214,7 @@ async function liveRefreshSlots(force = false) {
   }
   const data = await API.call("GET", "/api/slots?days=14");
   slots = data.slots.map(slotFromServer).filter(Boolean);
-  const signature = slots
-    .map((s) => s.id + (s.checkedIn ? "!" : "") + s.owner)
-    .join("|");
+  const signature = slots.map((s) => s.id + (s.checkedIn ? "!" : "") + s.owner).join("|");
   if (force || signature !== slotsSignature) {
     slotsSignature = signature;
     if (!force) {
@@ -266,20 +244,17 @@ async function liveReserve(data, error) {
     const result = await API.call("POST", "/api/reservations", {
       room: roomLabel(data.room),
       subject: data.subject,
+      subject_name: data.subjectName,
+      subject_code: data.subjectCode,
       course: data.course,
       year_level: data.year,
       section_name: data.section,
       date: data.date,
       time_in: data.timeIn,
-      time_out: data.timeOut,
+      time_out: data.timeOut
     });
     await liveRefreshSlots(true);
-    rememberDetails({
-      professor: data.professor,
-      course: data.course,
-      year: data.year,
-      section: data.section,
-    });
+    rememberDetails({ professor: data.professor, course: data.course, year: data.year, section: data.section });
     shownSlotId = "r" + result.reservation_id;
     selectedRoom = null;
     goTo("done");
@@ -298,7 +273,7 @@ async function liveCancel(slot, early) {
     } else {
       await API.call("POST", `/api/schedule/${slot.scheduleId}/cancel`, {
         date: dateKey(slot.start),
-        reason: early ? "Ended early" : "Cancelled by the professor",
+        reason: early ? "Ended early" : "Cancelled by the professor"
       });
     }
     await liveRefreshSlots(true);
@@ -316,20 +291,15 @@ async function liveCancel(slot, early) {
     seatFloor = getFloor(slot.room);
     goTo("map");
   }
-  showToast(
-    early
-      ? `Class ended early. Room ${roomLabel(slot.room)} is vacant again.`
-      : `Room ${roomLabel(slot.room)} reservation cancelled. The room is available again.`,
-  );
+  showToast(early
+    ? `Class ended early. Room ${roomLabel(slot.room)} is vacant again.`
+    : `Room ${roomLabel(slot.room)} reservation cancelled. The room is available again.`);
 }
 
 async function liveCheckIn(slot) {
   try {
     if (slot.reservationId) {
-      await API.call(
-        "POST",
-        `/api/reservations/${slot.reservationId}/check-in`,
-      );
+      await API.call("POST", `/api/reservations/${slot.reservationId}/check-in`);
     } else {
       await API.call("POST", `/api/schedule/${slot.scheduleId}/check-in`);
     }
@@ -344,9 +314,7 @@ async function liveCheckIn(slot) {
   } else {
     renderSeatMap();
   }
-  showToast(
-    `On class. Room ${roomLabel(slot.room)} is yours until ${clockText(slot.end)}.`,
-  );
+  showToast(`On class. Room ${roomLabel(slot.room)} is yours until ${clockText(slot.end)}.`);
 }
 
 /* ==========================================================
@@ -360,26 +328,24 @@ async function liveRefreshSchedule() {
     return;
   }
   const data = await API.call("GET", "/api/schedule");
-  schedule = data.classes
-    .map((c) => ({
-      id: "s" + c.schedule_id,
-      serverId: c.schedule_id,
-      email: c.professor_email,
-      room: roomIdFromLabel(c.room_label),
-      day: DAY_NAMES.indexOf(c.day_of_week),
-      timeIn: String(c.time_start).slice(0, 5),
-      timeOut: String(c.time_end).slice(0, 5),
-      semStart: c.start_date,
-      semEnd: c.end_date,
-      semester: c.term,
-      college: c.college_code || "",
-      professor: c.professor,
-      subject: c.subject_name,
-      course: c.course_code,
-      year: YEAR_TEXT[c.year_level],
-      section: c.section_name,
-    }))
-    .filter((entry) => entry.room !== null);
+  schedule = data.classes.map((c) => ({
+    id: "s" + c.schedule_id,
+    serverId: c.schedule_id,
+    email: c.professor_email,
+    room: roomIdFromLabel(c.room_label),
+    day: DAY_NAMES.indexOf(c.day_of_week),
+    timeIn: String(c.time_start).slice(0, 5),
+    timeOut: String(c.time_end).slice(0, 5),
+    semStart: c.start_date,
+    semEnd: c.end_date,
+    semester: c.term,
+    college: c.college_code || "",
+    professor: c.professor,
+    subject: c.subject_name,
+    course: c.course_code,
+    year: YEAR_TEXT[c.year_level],
+    section: c.section_name
+  })).filter((entry) => entry.room !== null);
 }
 
 async function liveRefreshAll() {
@@ -392,13 +358,11 @@ API.ready.then(() => {
   if (API.live) {
     setInterval(() => {
       if (!document.hidden && API.user) {
-        liveRefreshSchedule()
-          .then(() => {
-            if (activeScreen() === "admin" || activeScreen() === "schedule") {
-              redrawActiveScreen();
-            }
-          })
-          .catch(() => {});
+        liveRefreshSchedule().then(() => {
+          if (activeScreen() === "admin" || activeScreen() === "schedule") {
+            redrawActiveScreen();
+          }
+        }).catch(() => {});
       }
     }, 30000);
     const snapshot = document.getElementById("download-data");
@@ -418,9 +382,11 @@ function liveRowFrom(data, check, rowNumber) {
     professor_email: check.email,
     professor_name: data.name,
     subject: data.subject,
+    subject_code: data.subjectCode,
+    college: data.college,
     course: data.course,
     year: data.year,
-    section: data.section,
+    section: data.section
   };
 }
 
@@ -435,23 +401,16 @@ async function liveUploadRows(rows, problems, dates, semesterLabel, fileName) {
       result = await API.call("POST", "/api/schedule/upload", {
         file_name: fileName,
         semester: liveSemester(dates, semesterLabel),
-        rows,
+        rows
       });
     } catch (err) {
       showAdminMessage(err.message);
       return;
     }
   }
-  const serverProblems = result.problems.map(
-    (p) => `Row ${p.row}: ${p.problem}`,
-  );
-  showUploadResult(
-    result.imported,
-    result.imported,
-    [...problems, ...serverProblems],
-    [],
-    result.overridden.map((label) => `Room ${label}`),
-  );
+  const serverProblems = result.problems.map((p) => `Row ${p.row}: ${p.problem}`);
+  showUploadResult(result.imported, result.imported, [...problems, ...serverProblems], [],
+    result.overridden.map((label) => `Room ${label}`));
   await liveRefreshAll();
 }
 
@@ -463,24 +422,13 @@ async function liveAddOne(data, dates, error) {
   }
   try {
     const row = liveRowFrom(data, check, 1);
-    const result = await API.call("POST", "/api/schedule", {
-      ...row,
-      semester: liveSemester(dates, data.semester),
-    });
+    const result = await API.call("POST", "/api/schedule", { ...row, semester: liveSemester(dates, data.semester) });
     error.textContent = "";
-    ["a-subject", "a-course", "a-section", "a-room", "a-in", "a-out"].forEach(
-      (id) => {
-        document.getElementById(id).value = "";
-      },
-    );
+    ["a-subject", "a-subject-code", "a-course", "a-section", "a-room", "a-in", "a-out"].forEach((id) => {
+      document.getElementById(id).value = "";
+    });
     showRoomHint();
-    showUploadResult(
-      1,
-      1,
-      [],
-      [],
-      result.overridden.map((label) => `Room ${label}`),
-    );
+    showUploadResult(1, 1, [], [], result.overridden.map((label) => `Room ${label}`));
     await liveRefreshAll();
   } catch (err) {
     error.textContent = "Can't add this class: " + err.message;
@@ -504,14 +452,8 @@ async function liveRemoveEntry(entry) {
 
 async function liveSaveRules(bookings, hours) {
   try {
-    const data = await API.call("PUT", "/api/settings", {
-      maxActiveBookings: bookings,
-      maxHours: hours,
-    });
-    bookingRules = {
-      maxActiveBookings: data.settings.maxActiveBookings,
-      maxHours: data.settings.maxHours,
-    };
+    const data = await API.call("PUT", "/api/settings", { maxActiveBookings: bookings, maxHours: hours });
+    bookingRules = { maxActiveBookings: data.settings.maxActiveBookings, maxHours: data.settings.maxHours };
     showToast("Booking rules saved.");
   } catch (err) {
     showToast(err.message);

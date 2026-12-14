@@ -49,6 +49,16 @@ function buildMiniMapSvg(floor, chosenRoom) {
 }
 
 // Already holding this room? A new time or another room is always a NEW reservation, so say so.
+// The database keeps a subject's name and code in separate columns, so the form asks for them separately.
+function joinSubject(name, code) {
+  return name && code ? `${name} · ${code}` : name;
+}
+
+function splitSubject(text) {
+  const [name, code] = String(text || "").split("·").map((t) => t.trim());
+  return [name || "", code || ""];
+}
+
 function updateReserveTitles(room) {
   const holdsRoom = slots.some((s) => s.room === room && isMine(s) && s.end > Date.now());
   document.getElementById("save-reservation").textContent = holdsRoom ? "Add another reservation" : "Save reservation";
@@ -82,7 +92,8 @@ function renderReserve() {
   updateReserveTitles(room);
 
   initCourseCombo();
-  ["f-professor", "f-subject", "f-course", "f-section", "f-time-in", "f-time-out"].forEach((id) => {
+  initSubjectCombo("f-subject", "subject-list", "f-subject-code", "f-course");
+  ["f-professor", "f-subject", "f-subject-code", "f-course", "f-section", "f-time-in", "f-time-out"].forEach((id) => {
     document.getElementById(id).value = "";
   });
   document.getElementById("f-year").value = "";
@@ -234,6 +245,92 @@ function initCourseCombo() {
   });
 }
 
+// ---- Subject field: same idea as the course field. Picking a subject also fills in its code. ----
+const SUBJECT_FLAT = SUBJECT_OPTIONS.flatMap(([group, items]) => items.map(([name, code]) => ({ name, code, college: group })));
+
+// Subjects of the course already typed come first (BSIT shows IT and GE subjects, an engineering course its own)
+function subjectGroupRank(group, courseText) {
+  const c = String(courseText || "").toLowerCase();
+  if (!c) return 0;
+  const hit = (words) => words.some((w) => c.includes(w));
+  if (hit(["information technology", "bsit"])) return /Information Technology|General/.test(group) ? 0 : 1;
+  if (hit(["civil"])) return /Civil|common/.test(group) ? 0 : 1;
+  if (hit(["electrical"])) return /Electrical|common/.test(group) ? 0 : 1;
+  if (hit(["mechanical"])) return /Mechanical|common/.test(group) ? 0 : 1;
+  if (hit(["agricultur"])) return /Agricultural|common/.test(group) ? 0 : 1;
+  return 0;
+}
+
+function initSubjectCombo(inputId, listId, codeId, courseId) {
+  const input = document.getElementById(inputId);
+  const list = document.getElementById(listId);
+  const codeBox = document.getElementById(codeId);
+  if (!input || !list || input.dataset.ready) return;
+  input.dataset.ready = "1";
+  let shown = [];
+  let active = -1;
+
+  function render() {
+    const query = input.value.trim().toLowerCase();
+    const courseText = document.getElementById(courseId) ? document.getElementById(courseId).value : "";
+    const rank = (s) => subjectGroupRank(s.college, courseText);
+    if (query) {
+      shown = SUBJECT_FLAT.map((s) => ({ s, sc: courseScore(s, query) })).filter((x) => x.sc > 0)
+        .sort((a, b) => rank(a.s) - rank(b.s) || b.sc - a.sc).map((x) => x.s);
+      const best = shown.length ? Math.max(...SUBJECT_FLAT.map((s) => courseScore(s, query))) : 0;
+      shown = shown.filter((s) => best < 40 || courseScore(s, query) >= 40).slice(0, 8);
+    } else {
+      shown = SUBJECT_FLAT.slice().sort((a, b) => rank(a) - rank(b));
+    }
+    active = -1;
+    let html = "";
+    let lastGroup = "";
+    shown.forEach((s, i) => {
+      if (!query && s.college !== lastGroup) {
+        lastGroup = s.college;
+        html += `<li class="combo__group">${s.college}</li>`;
+      }
+      html += `<li class="combo__item" data-i="${i}">${s.name}<small>${s.code}</small></li>`;
+    });
+    if (query && !shown.length) html = `<li class="combo__note">Not in the list. "${input.value.trim()}" will be used as you typed it. Enter its code on the right.</li>`;
+    list.innerHTML = html;
+    list.hidden = false;
+  }
+
+  function choose(i) {
+    input.value = shown[i].name;
+    if (codeBox) codeBox.value = shown[i].code;
+    list.hidden = true;
+  }
+
+  function highlight() {
+    list.querySelectorAll(".combo__item").forEach((el) => el.classList.toggle("combo__item--active", Number(el.dataset.i) === active));
+    const el = list.querySelector(".combo__item--active");
+    if (el) el.scrollIntoView({ block: "nearest" });
+  }
+
+  input.addEventListener("focus", render);
+  input.addEventListener("input", render);
+  input.addEventListener("blur", () => {
+    list.hidden = true;
+    // typed a subject from the list in full and left the code empty: fill the code in
+    const exact = SUBJECT_FLAT.find((s) => s.name.toLowerCase() === input.value.trim().toLowerCase());
+    if (exact && codeBox && !codeBox.value.trim()) codeBox.value = exact.code;
+  });
+  input.addEventListener("keydown", (e) => {
+    if (list.hidden && e.key === "ArrowDown") render();
+    if (e.key === "ArrowDown") { active = Math.min(active + 1, shown.length - 1); highlight(); e.preventDefault(); }
+    else if (e.key === "ArrowUp") { active = Math.max(active - 1, 0); highlight(); e.preventDefault(); }
+    else if (e.key === "Enter" && active >= 0) { choose(active); e.preventDefault(); }
+    else if (e.key === "Escape") { list.hidden = true; }
+  });
+  list.addEventListener("mousedown", (e) => {
+    const item = e.target.closest(".combo__item");
+    if (item) choose(Number(item.dataset.i));
+    e.preventDefault();
+  });
+}
+
 function fillIfEmpty(id, value) {
   const el = document.getElementById(id);
   if (el && !el.value && value && value !== "-") {
@@ -253,14 +350,16 @@ function prefillReserveForm(room) {
   fillIfEmpty("f-professor", saved.professor || (own && own.professor) || profile.name);
 
   if (own) {
-    fillIfEmpty("f-subject", own.subject);
+    const [ownName, ownCode] = splitSubject(own.subject);
+    fillIfEmpty("f-subject", ownName);
+    fillIfEmpty("f-subject-code", ownCode);
     fillIfEmpty("f-course", own.course);
     fillIfEmpty("f-year", own.year);
-    fillIfEmpty("f-section", own.section);
+    fillIfEmpty("f-section", sectionLetter(own.section));
   } else {
     fillIfEmpty("f-course", saved.course);
     fillIfEmpty("f-year", saved.year);
-    fillIfEmpty("f-section", saved.section);
+    fillIfEmpty("f-section", sectionLetter(saved.section));
   }
 }
 
@@ -384,15 +483,17 @@ function saveReservation() {
   const read = (id) => document.getElementById(id).value.trim();
 
   const professor = read("f-professor");
-  const subject = read("f-subject");
+  const subjectName = read("f-subject");
+  const subjectCode = read("f-subject-code").toUpperCase();
+  const subject = joinSubject(subjectName, subjectCode);
   const course = read("f-course");
   const year = read("f-year");
-  const section = read("f-section");
+  const section = sectionLetter(read("f-section"));
   const date = read("f-date");
   const timeIn = read("f-time-in");
   const timeOut = read("f-time-out");
 
-  if (!professor || !subject || !course || !year || !section || !date) {
+  if (!professor || !subjectName || !subjectCode || !course || !year || !section || !date) {
     error.textContent = "Please fill in every field before saving.";
     return;
   }
@@ -415,6 +516,14 @@ function saveReservation() {
   const allowed = roomAllows(room);
   if (!allowed.ok) {
     error.textContent = allowed.message;
+    return;
+  }
+
+  const own = slots.find((s) => isMine(s) && s.end > start && s.start < end);
+  if (own) {
+    error.textContent =
+      `You already have Room ${roomLabel(own.room)} ${formatRange(own.start, own.end)}. ` +
+      "You can't be in two rooms at the same time. Cancel that one first, or choose another time.";
     return;
   }
 
@@ -460,7 +569,7 @@ function saveReservation() {
   }
 
   if (API.live) {
-    liveReserve({ room, professor, subject, course, year, section, date, timeIn, timeOut }, error);
+    liveReserve({ room, professor, subject, subjectName, subjectCode, course, year, section, date, timeIn, timeOut }, error);
     return;
   }
 
@@ -522,7 +631,7 @@ function renderConfirmed() {
   document.getElementById("t-subject").textContent = r.subject;
   document.getElementById("t-course").textContent = r.course;
   document.getElementById("t-year").textContent = r.year;
-  document.getElementById("t-section").textContent = r.section;
+  document.getElementById("t-section").textContent = sectionLabel(r.section);
   document.getElementById("t-in").textContent = clockText(r.start);
   document.getElementById("t-out").textContent = clockText(r.end);
   document.getElementById("t-room").textContent = `${roomLabel(room)} · Floor ${floor}`;

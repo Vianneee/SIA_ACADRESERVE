@@ -5,14 +5,15 @@ const { notify } = require("./notify");
 const cache = require("./cache");
 
 async function runJobs() {
-  const { graceMinutes } = await getSettings();
+  const { graceMinutes, lateMinutes } = await getSettings();
 
-  // 1. Not checked in within the grace time (counted from the start, or from booking if booked late).
+  // 1. Not checked in in time. Check-in opens graceMinutes before the start and the professor may be
+  //    lateMinutes late; a booking made inside that window gets graceMinutes from the moment it was booked.
   const late = await query(
     `SELECT reservation_id, professor_id FROM reservations
       WHERE status = 'reserved' AND checked_in_at IS NULL AND schedule_id IS NULL
-        AND GREATEST(TIMESTAMP(reservation_date, time_in), created_at) + INTERVAL ? MINUTE <= NOW()`,
-    [graceMinutes]
+        AND GREATEST(TIMESTAMP(reservation_date, time_in) + INTERVAL ? MINUTE, created_at + INTERVAL ? MINUTE) <= NOW()`,
+    [lateMinutes, graceMinutes]
   );
   for (const row of late) {
     const result = await query(
@@ -20,7 +21,7 @@ async function runJobs() {
       [row.reservation_id]
     );
     if (result.affectedRows) {
-      await notify(row.professor_id, "Reservation Expired", `Your reservation expired because you did not check in within ${graceMinutes} minutes. The room is free again.`, { reservationId: row.reservation_id, email: false });
+      await notify(row.professor_id, "Reservation Expired", `Your reservation expired because you did not check in in time (up to ${lateMinutes} minutes after your start time). The room is free again.`, { reservationId: row.reservation_id, email: false });
     }
   }
 
