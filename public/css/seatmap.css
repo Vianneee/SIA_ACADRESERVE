@@ -439,10 +439,10 @@
 .reminder {
   position: absolute;
   left: 1150px;
-  top: 578px;
+  top: 572px;
   width: 250px;
-  height: 292px;
-  padding: 20px;
+  height: 312px;
+  padding: 20px 20px 24px;
   border-radius: 22px;
   background: linear-gradient(90deg, #0A2250 0%, #12408F 100%);
   color: var(--white);
@@ -577,7 +577,7 @@
   align-items: stretch;
   gap: 8px;
   margin-top: auto;
-  padding-top: 10px;
+  padding-top: 12px;
 }
 
 .reminder__buttons .reminder__cancel,

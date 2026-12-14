@@ -376,8 +376,11 @@ function showScreen(screenName) {
     renderConfirmed();
   }
   if (screenName === "login") {
-    if (API.live && API.user) {
+    if (API.live && (API.user || API.pendingUser)) {
       API.logout();
+      API.pendingUser = null;
+      const resume = document.getElementById("welcome-continue");
+      if (resume) resume.hidden = true;
     }
     userEmail = "";
     pendingEmail = "";

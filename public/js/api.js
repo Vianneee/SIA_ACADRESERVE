@@ -117,7 +117,10 @@ API.ready = (async function () {
   }
   try {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 2000);
+    // A sleeping free host (Render) can take up to a minute to wake, so an online page waits much longer
+    // than a local one. Giving up too early would silently switch a live site into demo mode.
+    const local = /^(localhost|127\.0\.0\.1)$/.test(window.location.hostname);
+    const timer = setTimeout(() => controller.abort(), local ? 3000 : 60000);
     const response = await fetch("/api/lookups", { signal: controller.signal });
     clearTimeout(timer);
     if (response.ok) {
@@ -142,13 +145,35 @@ API.restoreSession = async function () {
     return;
   }
   try {
-    await liveSignIn();
+    const { user } = await API.call("GET", "/api/auth/me");
+    // Don't jump into the app: offer "Continue as ..." on the welcome screen and let the visitor choose.
+    // (Someone who already tapped "Get started" wants to sign in, so nothing is shown to them.)
+    if (currentScreen === "welcome") {
+      API.pendingUser = user;
+      document.getElementById("welcome-continue-name").textContent = profileFor(user).name;
+      document.getElementById("welcome-continue").hidden = false;
+    }
   } catch (error) {
     /* not logged in (or the session ended): stay on the welcome screen */
   }
 };
 
-window.addEventListener("load", () => API.restoreSession());
+window.addEventListener("load", () => {
+  API.restoreSession();
+  const resume = document.getElementById("welcome-continue");
+  if (resume) {
+    resume.addEventListener("click", async () => {
+      resume.classList.add("is-loading");
+      try {
+        await liveSignIn();
+        API.pendingUser = null;
+      } catch (error) {
+        resume.hidden = true;   // the session ended: use Get started to sign in
+      }
+      resume.classList.remove("is-loading");
+    });
+  }
+});
 
 /* ---------- accounts ---------- */
 async function liveLogIn(email, password, error) {
@@ -162,14 +187,22 @@ async function liveLogIn(email, password, error) {
 }
 
 // Ask the server who is logged in, then open the right screen.
-async function liveSignIn() {
+async function liveSignIn(fromRestore = false) {
   const { user } = await API.call("GET", "/api/auth/me");
+  if (fromRestore && currentScreen !== "welcome") {
+    return;
+  }
   API.user = user;
   userEmail = user.email;
   pendingEmail = "";
   profile = profileFor(user);
   await liveRefreshSlots();
   await liveRefreshSchedule();
+  if (fromRestore && currentScreen !== "welcome") {
+    API.user = null;
+    userEmail = "";
+    return;
+  }
   goTo(user.role === "Administrator" ? "admin" : scannedRoom ? "room" : "map");
   liveShowNotices();
 }

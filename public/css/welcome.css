@@ -35,6 +35,36 @@
   height: 56px;
 }
 
+/* shown only when the browser still has a login from before */
+.welcome__continue {
+  position: absolute;
+  left: 316px;
+  top: 604px;
+  min-width: 240px;
+  height: 56px;
+  padding: 0 24px;
+  border: 1.5px solid rgba(255, 255, 255, 0.55);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.08);
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  color: #FFFFFF;
+  cursor: pointer;
+}
+
+.welcome__continue b {
+  font-weight: 800;
+}
+
+.welcome__continue[hidden] {
+  display: none;
+}
+
+.welcome__continue:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+
 .welcome__stats {
   position: absolute;
   left: 96px;
