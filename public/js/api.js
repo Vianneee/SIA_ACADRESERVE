@@ -238,9 +238,7 @@ async function liveSendPin(email, error, isResend = false) {
   pendingEmail = email;
   pinIssuedAt = Date.now();
   document.getElementById("pin-email").textContent = pendingEmail;
-  document.getElementById("pin-note").textContent = authFlow === "reset"
-    ? "Enter it below to confirm it's you, then choose a new password."
-    : "Enter it below to confirm your email. You only need a PIN once, to register.";
+  setPinNote(authFlow === "reset");
   clearPinBoxes();
   startResendTimer();
   if (!isResend) {

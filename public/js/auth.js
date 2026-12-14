@@ -123,6 +123,15 @@ function setAuthMode(mode) {
   document.getElementById("password-input").value = "";
 }
 
+function setPinNote(reset) {
+  const note = document.getElementById("pin-note");
+  if (note) {
+    note.textContent = reset
+      ? "Enter it below to confirm it's you, then choose a new password."
+      : "Enter it below to confirm your email. You only need a PIN once, to register.";
+  }
+}
+
 function validEmail(email) {
   return /^\S+@\S+\.\S+$/.test(email);
 }
@@ -211,9 +220,7 @@ function sendPin() {
   pinIssuedAt = Date.now();
 
   document.getElementById("pin-email").textContent = pendingEmail;
-  document.getElementById("pin-note").textContent = authFlow === "reset"
-    ? "Enter it below to confirm it's you, then choose a new password."
-    : "Enter it below to confirm your email. You only need a PIN once, to register.";
+  setPinNote(authFlow === "reset");
   document.getElementById("demo-pin").textContent = currentPin;
   clearPinBoxes();
   startResendTimer();
