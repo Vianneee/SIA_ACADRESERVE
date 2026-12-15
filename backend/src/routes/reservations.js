@@ -90,8 +90,9 @@ router.post("/", requireRole("Professor"), wrap(async (req, res) => {
     await conn.query("SELECT room_id FROM rooms WHERE room_label = ? OR room_id = ? FOR UPDATE", [String(req.body.room || ""), Number(req.body.room_id) || 0]);
     const ids = await resolveNames(conn, req.body, req.user);
     const room_id = ids.room_id, subject_id = ids.subject_id, course_id = ids.course_id;
-    const [[room]] = await conn.query("SELECT * FROM rooms WHERE room_id = ? AND is_active = 1 FOR UPDATE", [room_id]);
+    const [[room]] = await conn.query("SELECT * FROM rooms WHERE room_id = ? FOR UPDATE", [room_id]);
     if (!room) throw new HttpError(404, "Room not found.");
+    if (!room.is_active) throw bad(`Room ${room.room_label} is not available right now. The admin has closed it.`);
     const [[course]] = await conn.query("SELECT * FROM courses WHERE course_id = ?", [course_id]);
     const [[subject]] = await conn.query("SELECT subject_id FROM subjects WHERE subject_id = ?", [subject_id]);
     if (!course || !subject) throw bad("Choose a subject and a course.");
@@ -192,6 +193,47 @@ const MINE_SQL = `
     JOIN subjects s ON s.subject_id = r.subject_id
     JOIN sections sec ON sec.section_id = r.section_id
     JOIN courses c ON c.course_id = sec.course_id`;
+
+// Admin: every reservation ever made (and the day copies of scheduled classes that were checked in),
+// newest first, with filters and pages. ?q= professor, email, subject or room  &status=  &type=manual|class  &from= &to=
+router.get("/history", requireRole("Administrator"), wrap(async (req, res) => {
+  const where = ["1 = 1"];
+  const params = [];
+  const q = String(req.query.q || "").trim();
+  if (q) {
+    where.push("(u.full_name LIKE ? OR u.email LIKE ? OR s.subject_code LIKE ? OR s.subject_name LIKE ? OR rm.room_label LIKE ?)");
+    params.push(...Array(5).fill("%" + q + "%"));
+  }
+  const status = String(req.query.status || "");
+  if (["reserved", "in_use", "completed", "expired", "cancelled"].includes(status)) {
+    where.push("r.status = ?");
+    params.push(status);
+  }
+  if (req.query.type === "manual") where.push("r.schedule_id IS NULL");
+  if (req.query.type === "class") where.push("r.schedule_id IS NOT NULL");
+  if (isDate(req.query.from)) { where.push("r.reservation_date >= ?"); params.push(req.query.from); }
+  if (isDate(req.query.to)) { where.push("r.reservation_date <= ?"); params.push(req.query.to); }
+
+  const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 20, 1), 1000);
+  const offset = Math.max(parseInt(req.query.offset, 10) || 0, 0);
+  const from = `FROM reservations r
+      JOIN rooms rm ON rm.room_id = r.room_id
+      JOIN users u ON u.user_id = r.professor_id
+      JOIN subjects s ON s.subject_id = r.subject_id
+      JOIN sections sec ON sec.section_id = r.section_id
+      JOIN courses c ON c.course_id = sec.course_id
+     WHERE ${where.join(" AND ")}`;
+  const [{ total }] = await query(`SELECT COUNT(*) AS total ${from}`, params);
+  const rows = await query(
+    `SELECT r.reservation_id, r.reservation_date, r.time_in, r.time_out, r.status, r.created_at, r.checked_in_at, r.released_at,
+            (r.schedule_id IS NOT NULL) AS is_class, rm.room_label, rm.floor_no, u.full_name, u.email,
+            s.subject_code, s.subject_name, CONCAT(c.course_code, ' ', sec.year_level, '-', sec.section_name) AS section
+       ${from}
+      ORDER BY r.reservation_date DESC, r.time_in DESC, r.reservation_id DESC LIMIT ? OFFSET ?`,
+    [...params, limit, offset]
+  );
+  res.json({ total, rows });
+}));
 
 router.get("/mine", requireRole("Professor"), wrap(async (req, res) => {
   const rows = await query(

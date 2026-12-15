@@ -2,7 +2,8 @@
 const express = require("express");
 const QRCode = require("qrcode");
 const config = require("../config");
-const { query, dbNow } = require("../db");
+const { query, dbNow, transaction } = require("../db");
+const { notify } = require("../notify");
 const { requireRole } = require("../auth");
 const cache = require("../cache");
 const { bad, dayName, isDate, toMinutes, wrap, HttpError } = require("../util");
@@ -16,6 +17,15 @@ const ROOM_SQL = `
 
 router.get("/", cache.cached(60, () => "rooms", async () => ({
   rooms: await query(ROOM_SQL + " WHERE r.is_active = 1 ORDER BY r.floor_no, r.room_id")
+})));
+
+// Every room with its college, restriction and open/closed switch. The website draws the seat map from this,
+// so a change made by the admin shows up for everybody within seconds.
+router.get("/config", cache.cached(15, () => "rooms-config", async () => ({
+  rooms: await query(
+    `SELECT r.room_id, r.room_label, r.floor_no, r.restricted, r.is_active, c.college_code
+       FROM rooms r LEFT JOIN colleges c ON c.college_id = r.college_id ORDER BY r.floor_no, r.room_id`
+  )
 })));
 
 // All rooms with their status at a moment (default: now).
@@ -95,16 +105,48 @@ router.get("/:id/qr.svg", wrap(async (req, res) => {
   res.type("image/svg+xml").send(svg);
 }));
 
-// ---- admin: change a room ----
+// ---- admin: open or close a room, change its college or restriction ----
+// Closing a room cancels the reservations professors still have in it (they are told by email); weekly classes
+// from the schedule file stay, because the admin manages those.
 router.put("/:id", requireRole("Administrator"), wrap(async (req, res) => {
-  const { capacity, room_type, is_active, restricted, college_id } = req.body;
-  await query(
-    `UPDATE rooms SET capacity = COALESCE(?, capacity), room_type = COALESCE(?, room_type),
-            is_active = COALESCE(?, is_active), restricted = COALESCE(?, restricted),
-            college_id = ? WHERE room_id = ?`,
-    [capacity ?? null, room_type ?? null, is_active ?? null, restricted ?? null, college_id ?? null, req.params.id]
-  );
-  res.json({ ok: true });
+  const body = req.body || {};
+  const [room] = await query("SELECT room_id, room_label, college_id, restricted, is_active FROM rooms WHERE room_id = ?", [req.params.id]);
+  if (!room) throw new HttpError(404, "Room not found.");
+
+  let collegeId = room.college_id;
+  if (body.college_code !== undefined) {
+    if (body.college_code === "" || body.college_code === null) collegeId = null;
+    else {
+      const [college] = await query("SELECT college_id FROM colleges WHERE college_code = ?", [String(body.college_code)]);
+      if (!college) throw bad("Unknown college.");
+      collegeId = college.college_id;
+    }
+  }
+  const restricted = body.restricted === undefined ? room.restricted : (body.restricted ? 1 : 0);
+  const active = body.is_active === undefined ? room.is_active : (body.is_active ? 1 : 0);
+  if (restricted && !collegeId) throw bad("Choose a college for a restricted room.");
+
+  const cancelled = await transaction(async (conn) => {
+    await conn.query("UPDATE rooms SET college_id = ?, restricted = ?, is_active = ? WHERE room_id = ?", [collegeId, restricted, active, room.room_id]);
+    if (!(room.is_active && !active)) return [];
+    const [open] = await conn.query(
+      `SELECT reservation_id, professor_id, reservation_date, time_in, time_out FROM reservations
+        WHERE room_id = ? AND schedule_id IS NULL AND status = 'reserved' AND TIMESTAMP(reservation_date, time_out) > NOW()
+        FOR UPDATE`,
+      [room.room_id]
+    );
+    for (const r of open) {
+      await conn.query("UPDATE reservations SET status = 'cancelled', released_at = NOW() WHERE reservation_id = ?", [r.reservation_id]);
+    }
+    return open;
+  });
+
+  for (const r of cancelled) {
+    await notify(r.professor_id, "Reservation Cancelled",
+      `Room ${room.room_label} was closed by the admin, so your reservation on ${r.reservation_date}, ${String(r.time_in).slice(0, 5)} to ${String(r.time_out).slice(0, 5)} was cancelled. Please book another room.`,
+      { reservationId: r.reservation_id, email: true }).catch(() => {});
+  }
+  res.json({ ok: true, cancelled: cancelled.length });
 }));
 
 module.exports = router;
