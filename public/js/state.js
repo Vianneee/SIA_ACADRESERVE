@@ -12,6 +12,7 @@ const STORAGE_KEY = "acadReserveSlots";
 let slots = [];
 let viewAt = null;
 let seatFloor = 1;
+let guestMode = false;   // true while a student looks at the rooms without signing in
 let selectedRoom = null;
 let shownSlotId = null;
 let profile = { name: "Prof. Reyes", initials: "MR", college: "" };
@@ -177,6 +178,13 @@ const ROOM_COLLEGE = {};
   });
 Object.keys(COURSE_ROOMS).forEach((room) => { ROOM_COLLEGE[room] = COURSE_ROOMS[room].course; });
 
+// The real names of the labs and lecture rooms stay even when the admin lifts a restriction or closes the room.
+const ROOM_DETAILS = {};
+Object.keys(COURSE_ROOMS).forEach((room) => { ROOM_DETAILS[room] = COURSE_ROOMS[room].details; });
+// Room numbers such as "CAC 211" are printed on the door, so the label keeps its original college.
+const LABEL_COLLEGE = { ...ROOM_COLLEGE };
+const ROOM_CONFIG = {};   // what the server says about each room: { room_id, is_active, restricted, college_code }
+
 // Can the signed-in professor reserve this room? Open rooms: yes. Restricted rooms: only that college's professors.
 function canUseRoom(room) {
   if (!isCourseRoom(room)) return true;
@@ -187,6 +195,7 @@ function canUseRoom(room) {
 function roomAllows(room) {
   if (canUseRoom(room)) return { ok: true };
   const info = COURSE_ROOMS[room];
+  if (info.closed) return { ok: false, message: `Room ${roomLabel(room)} is closed by the admin right now.` };
   if (info.locked) return { ok: false, message: `Room ${roomLabel(room)} is locked and can't be reserved.` };
   return {
     ok: false,
@@ -207,7 +216,7 @@ function getFloor(room) {
 /* The name people see. Ids 2210-2214 are CNAHS 210 and CAC 211-214; College of Medicine 210-214
    share those numbers, so they are shown as "CM 210" ... "CM 214". */
 function roomLabel(room) {
-  if (room >= 1000) return `${ROOM_COLLEGE[room]} ${room - 2000}`;
+  if (room >= 1000) return `${LABEL_COLLEGE[room]} ${room - 2000}`;
   if (room >= 210 && room <= 214) return `CM ${room}`;
   return String(room);
 }
@@ -235,7 +244,7 @@ function roomTitle(room) {
 
 // The real name of a room (a laboratory, an office...), or "" when it only has a number.
 function roomName(room) {
-  return COURSE_ROOMS[room] ? COURSE_ROOMS[room].details : "";
+  return ROOM_DETAILS[room] || "";
 }
 
 function isCourseRoom(room) {

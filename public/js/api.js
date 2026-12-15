@@ -137,6 +137,37 @@ API.ready = (async function () {
   }
 })();
 
+// The screen to reopen after a reload: only screens that make sense without extra context.
+function restoreTarget(user) {
+  let saved = "";
+  try {
+    saved = sessionStorage.getItem("acadScreen") || "";
+    seatFloor = Number(sessionStorage.getItem("acadFloor")) || 1;
+  } catch (error) {
+    return "";
+  }
+  if (user.role === "Administrator") {
+    return saved === "admin" ? "admin" : "";
+  }
+  if (saved === "map" || saved === "reserve" || saved === "done" || saved === "room") return "map";
+  return saved === "schedule" ? "schedule" : "";
+}
+
+// While a sleeping free server wakes up, tell the visitor why the page is quiet.
+if (/^https?:/.test(window.location.protocol)) {
+  const wakeTimer = setTimeout(() => {
+    const note = document.getElementById("welcome-wake");
+    if (note && currentScreen === "welcome") note.hidden = false;
+  }, 3000);
+  setTimeout(() => {
+    API.ready.then(() => {
+      clearTimeout(wakeTimer);
+      const note = document.getElementById("welcome-wake");
+      if (note) note.hidden = true;
+    });
+  }, 0);
+}
+
 // After a reload the browser still has its login cookie, so ask the server who this is
 // and open the app again instead of showing the welcome screen.
 API.restoreSession = async function () {
@@ -146,9 +177,15 @@ API.restoreSession = async function () {
   }
   try {
     const { user } = await API.call("GET", "/api/auth/me");
-    // Don't jump into the app: offer "Continue as ..." on the welcome screen and let the visitor choose.
-    // (Someone who already tapped "Get started" wants to sign in, so nothing is shown to them.)
+    // A reload brings the visitor back to the screen they were on (same tab). With nothing to go back to,
+    // offer "Continue as ..." on the welcome screen and let the visitor choose.
+    // (Someone who already tapped "Get started" or opened the student view wants something else, so nothing is shown.)
     if (currentScreen === "welcome") {
+      const target = restoreTarget(user);
+      if (target) {
+        await liveSignIn(true, target);
+        return;
+      }
       API.pendingUser = user;
       document.getElementById("welcome-continue-name").textContent = profileFor(user).name;
       document.getElementById("welcome-continue").hidden = false;
@@ -187,7 +224,7 @@ async function liveLogIn(email, password, error) {
 }
 
 // Ask the server who is logged in, then open the right screen.
-async function liveSignIn(fromRestore = false) {
+async function liveSignIn(fromRestore = false, target = "") {
   const { user } = await API.call("GET", "/api/auth/me");
   if (fromRestore && currentScreen !== "welcome") {
     return;
@@ -203,7 +240,7 @@ async function liveSignIn(fromRestore = false) {
     userEmail = "";
     return;
   }
-  goTo(user.role === "Administrator" ? "admin" : scannedRoom ? "room" : "map");
+  goTo(target || (user.role === "Administrator" ? "admin" : scannedRoom ? "room" : "map"));
   liveShowNotices();
 }
 
@@ -344,14 +381,45 @@ async function liveRefreshSlots(force = false) {
   }
 }
 
+// The admin can close a room or change its college: the server's list decides what the map shows.
+let roomsSignature = "";
+function applyRoomConfig(rooms) {
+  rooms.forEach((r) => {
+    const id = roomIdFromLabel(r.room_label);
+    if (id === null) return;
+    ROOM_CONFIG[id] = r;
+    if (r.college_code) ROOM_COLLEGE[id] = r.college_code;
+    else delete ROOM_COLLEGE[id];
+    const details = ROOM_DETAILS[id] || "";
+    if (!r.is_active) COURSE_ROOMS[id] = { course: "", locked: true, closed: true, details };
+    else if (r.restricted) COURSE_ROOMS[id] = r.college_code ? { course: r.college_code, details } : { course: "", locked: true, details };
+    else delete COURSE_ROOMS[id];
+  });
+}
+
+async function liveRefreshRooms() {
+  if (!API.live) {
+    return;
+  }
+  const { rooms } = await API.call("GET", "/api/rooms/config");
+  const signature = rooms.map((r) => [r.room_label, r.is_active, r.restricted, r.college_code].join(":")).join("|");
+  if (signature !== roomsSignature) {
+    roomsSignature = signature;
+    applyRoomConfig(rooms);
+    redrawActiveScreen();
+  }
+}
+
 API.ready.then(() => {
   if (!API.live) {
     return;
   }
   slots = [];
+  liveRefreshRooms().catch(() => {});
   liveRefreshSlots().catch(() => {});
   setInterval(() => {
     if (!document.hidden) {
+      liveRefreshRooms().catch(() => {});
       liveRefreshSlots().catch(() => {});
       liveShowNotices();
     }

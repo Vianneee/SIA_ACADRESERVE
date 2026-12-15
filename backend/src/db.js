@@ -17,19 +17,32 @@ async function query(sql, params = []) {
   return rows;
 }
 
-// Run several statements as one all-or-nothing unit.
+// Two people saving at the same moment can make the database stop one of them ("deadlock" in MySQL,
+// "write conflict" in TiDB). That is safe: nothing was saved, so we simply run the unit again.
+const RETRY_CODES = new Set([1213, 1205, 9007, 8022, 8028]);
+function canRetry(err) {
+  return RETRY_CODES.has(err.errno) || /deadlock|write conflict/i.test(err.message || "");
+}
+
+// Run several statements as one all-or-nothing unit (atomic: either every statement is saved, or none).
 async function transaction(work) {
-  const conn = await pool.getConnection();
-  try {
-    await conn.beginTransaction();
-    const result = await work(conn);
-    await conn.commit();
-    return result;
-  } catch (err) {
-    await conn.rollback();
-    throw err;
-  } finally {
-    conn.release();
+  for (let attempt = 1; ; attempt++) {
+    const conn = await pool.getConnection();
+    try {
+      await conn.beginTransaction();
+      const result = await work(conn);
+      await conn.commit();
+      return result;
+    } catch (err) {
+      await conn.rollback().catch(() => {});
+      if (attempt < 5 && canRetry(err)) {
+        await new Promise((r) => setTimeout(r, 20 + Math.random() * 60 * attempt));
+        continue;
+      }
+      throw err;
+    } finally {
+      conn.release();
+    }
   }
 }
 

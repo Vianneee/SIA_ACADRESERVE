@@ -148,3 +148,35 @@
 .screen--light {
   background: #F3F7FE;
 }
+
+/* student view link: a plain text button under the main buttons */
+.welcome__guest {
+  position: absolute;
+  left: 96px;
+  top: 676px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  color: #FFC93C;
+  cursor: pointer;
+}
+
+.welcome__guest:hover {
+  text-decoration: underline;
+}
+
+.welcome__wake {
+  position: absolute;
+  left: 96px;
+  top: 708px;
+  margin: 0;
+  font-size: 13px;
+  color: #C6D7F5;
+}
+
+.welcome__wake[hidden] {
+  display: none;
+}

@@ -179,7 +179,7 @@ function renderRoomPage() {
   const blocked = signedIn && !canUseRoom(room);
   reserve.hidden = blocked;
   if (blocked) {
-    status.innerHTML += `<br><em>${COURSE_ROOMS[room].locked ? "This room is locked and can't be reserved." : "Only " + COURSE_ROOMS[room].course + " faculty can reserve this room."}</em>`;
+    status.innerHTML += `<br><em>${COURSE_ROOMS[room].closed ? "This room is closed by the admin and can't be reserved right now." : COURSE_ROOMS[room].locked ? "This room is locked and can't be reserved." : "Only " + COURSE_ROOMS[room].course + " faculty can reserve this room."}</em>`;
   }
   reserve.textContent = signedIn ? "Reserve this room" : "Professor? Sign in to reserve";
 }

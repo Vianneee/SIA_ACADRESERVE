@@ -46,6 +46,8 @@
         </p>
 
         <button class="btn btn--yellow welcome__start" data-goto="login">Get started&nbsp; →</button>
+        <button id="welcome-guest" class="welcome__guest" type="button">Student? See which rooms are free, no sign in &nbsp;→</button>
+        <p id="welcome-wake" class="welcome__wake" hidden>Waking up the server, this can take up to a minute&hellip;</p>
         <button id="welcome-continue" class="btn welcome__continue" type="button" hidden>
           <span>Continue as <b id="welcome-continue-name"></b></span><span>&nbsp; →</span>
         </button>
@@ -224,6 +226,7 @@
               <span id="profile-name" class="profile__name">Prof. Reyes</span>
             </div>
             <button class="logout" data-goto="login">Log out <span>→</span></button>
+            <button class="logout guest-only" data-goto="login" type="button">Faculty sign in <span>→</span></button>
           </div>
         </header>
 
@@ -234,20 +237,20 @@
           <p class="legend__title">LEGEND</p>
           <div class="legend__row"><span class="swatch swatch--available"></span>Available</div>
           <div class="legend__row"><span class="swatch swatch--reserved"></span>Reserved</div>
-          <div class="legend__row"><span class="swatch swatch--selected"></span>Your selection</div>
-          <div class="legend__row"><span class="swatch swatch--yours"></span>Your reservation</div>
-          <div class="legend__row"><span class="swatch swatch--course"></span>Restricted room (college)</div>
-          <div class="legend__row"><span class="swatch swatch--own"></span>Your college's rooms</div>
+          <div class="legend__row member-only"><span class="swatch swatch--selected"></span>Your selection</div>
+          <div class="legend__row member-only"><span class="swatch swatch--yours"></span>Your reservation</div>
+          <div class="legend__row"><span class="swatch swatch--course"></span>Restricted or closed room</div>
+          <div class="legend__row member-only"><span class="swatch swatch--own"></span>Your college's rooms</div>
         </div>
 
         <div class="tip">
           <strong>Auto-release</strong>
-          <span>Reserved rooms open up again automatically when the class time ends.</span>
+          <span id="tip-text">Reserved rooms open up again automatically when the class time ends.</span>
         </div>
 
         <div id="map-card" class="map-card">
           <h2 id="map-title" class="map-card__title"></h2>
-          <p class="map-card__sub">Click a room to reserve it.<br>Click a reserved room to see who has it.</p>
+          <p id="map-sub" class="map-card__sub">Click a room to reserve it.<br>Click a reserved room to see who has it.</p>
 
           <div class="view-at">
             <span>VIEWING</span>
@@ -595,6 +598,7 @@
             <div class="tabs">
               <button class="tab tab--on" data-admin-tab="schedules">Uploaded schedules</button>
               <button class="tab" data-admin-tab="map">Room map</button>
+              <button class="tab" data-admin-tab="history">Reservation history</button>
               <button class="tab" data-admin-tab="qr">Room QR codes</button>
             </div>
 
@@ -611,6 +615,48 @@
               </div>
               <div id="admin-map" class="admin-map"></div>
               <div id="admin-room-info" class="result">Click a room to see its bookings.</div>
+
+              <div id="admin-room-edit" class="roomedit" hidden>
+                <h3 id="re-title">Room settings</h3>
+                <label class="roomedit__check"><input id="re-open" type="checkbox"> <span>Open for reservations <small>(turn off to close the room, for example for repairs)</small></span></label>
+                <label>
+                  <span class="form__label">COLLEGE OF THIS ROOM</span>
+                  <select id="re-college" class="form__input">
+                    <option value="">No college</option>
+                  </select>
+                </label>
+                <label class="roomedit__check"><input id="re-restricted" type="checkbox"> <span>Only this college's faculty can reserve it <small>(otherwise the college is just a label)</small></span></label>
+                <button id="re-save" class="btn btn--yellow panel__wide" type="button">Save room</button>
+                <p id="re-msg" class="field__hint" hidden></p>
+              </div>
+            </div>
+
+            <div id="admin-tab-history" class="admin__pane" hidden>
+              <input id="hist-q" class="form__input" type="search" placeholder="Search professor, email, subject or room">
+              <div class="history__filters">
+                <select id="hist-status" class="form__input" aria-label="Status">
+                  <option value="">Any status</option>
+                  <option value="reserved">Reserved (upcoming)</option>
+                  <option value="in_use">In use</option>
+                  <option value="completed">Completed</option>
+                  <option value="expired">Released (no check-in)</option>
+                  <option value="cancelled">Cancelled</option>
+                </select>
+                <select id="hist-type" class="form__input" aria-label="Type">
+                  <option value="">Reservations and classes</option>
+                  <option value="manual">Hand-made reservations</option>
+                  <option value="class">Scheduled classes</option>
+                </select>
+                <input id="hist-from" class="form__input" type="date" aria-label="From date" title="From date">
+                <input id="hist-to" class="form__input" type="date" aria-label="To date" title="To date">
+              </div>
+              <div id="hist-list" class="list"></div>
+              <div class="history__pager">
+                <button id="hist-prev" class="tab" type="button">‹ Newer</button>
+                <span id="hist-count"></span>
+                <button id="hist-next" class="tab" type="button">Older ›</button>
+                <button id="hist-csv" class="tab" type="button">Download CSV</button>
+              </div>
             </div>
 
             <div id="admin-tab-qr" class="admin__pane" hidden>

@@ -98,7 +98,11 @@ router.get("/", wrap(async (req, res) => {
   res.setHeader("X-Cache", data ? "HIT" : "MISS");
   if (!data) { data = await loadSlots(days); await cache.set(key, data, 15); }
   const me = req.user ? req.user.user_id : 0;
-  res.json({ today: data.today, slots: data.slots.map(({ pid, ...slot }) => ({ ...slot, mine: pid === me })) });
+  // Visitors who are not logged in (students) see what is taken and when, but not which professor has it.
+  res.json({
+    today: data.today,
+    slots: data.slots.map(({ pid, ...slot }) => ({ ...slot, professor: req.user ? slot.professor : "", mine: pid === me }))
+  });
 }));
 
 module.exports = router;

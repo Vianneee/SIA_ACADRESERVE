@@ -937,3 +937,42 @@
 /* a dot marks the rooms of the professor's own college */
 .own-dot { fill: #FFC93C; stroke: #0A2250; stroke-width: 1.5; pointer-events: none; }
 .swatch--own { background: #EAF2FF radial-gradient(circle, #FFC93C 0 4px, #0A2250 4px 6px, transparent 6px); border-color: #9DBDF0; }
+
+/* ---------- student view (no sign in): same map, nothing personal ---------- */
+.logout.guest-only { display: none; }
+
+#screen-map.is-guest .guest-only { display: inline-flex; }
+#screen-map.is-guest .qr-btn,
+#screen-map.is-guest .schedule-btn,
+#screen-map.is-guest .profile,
+#screen-map.is-guest .topbar__actions .logout:not(.guest-only),
+#screen-map.is-guest .member-only {
+  display: none;
+}
+
+.free-list {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  overflow: hidden;
+}
+
+.free-list li {
+  white-space: nowrap;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.free-list b {
+  font-weight: 800;
+  color: var(--white);
+}
+
+.free-list span {
+  color: #9FB8E6;
+}

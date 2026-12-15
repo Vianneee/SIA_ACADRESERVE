@@ -83,7 +83,11 @@ router.post("/", requireRole("Professor"), wrap(async (req, res) => {
   if (date < now.date || (date === now.date && outMin <= toMinutes(now.time))) throw bad("That time has already passed.");
 
   const result = await transaction(async (conn) => {
-    // Lock the room row so two professors can't book the same time together.
+    // Lock first, read after: this is the very first statement, so a second booking for the same room waits
+    // here until the first one is saved, then sees it. (Reading before locking would use an older snapshot
+    // and miss the other booking, which is how two devices could double-book.)
+    await conn.query("SELECT user_id FROM users WHERE user_id = ? FOR UPDATE", [req.user.user_id]);
+    await conn.query("SELECT room_id FROM rooms WHERE room_label = ? OR room_id = ? FOR UPDATE", [String(req.body.room || ""), Number(req.body.room_id) || 0]);
     const ids = await resolveNames(conn, req.body, req.user);
     const room_id = ids.room_id, subject_id = ids.subject_id, course_id = ids.course_id;
     const [[room]] = await conn.query("SELECT * FROM rooms WHERE room_id = ? AND is_active = 1 FOR UPDATE", [room_id]);
@@ -98,7 +102,7 @@ router.post("/", requireRole("Professor"), wrap(async (req, res) => {
     const [[{ active }]] = await conn.query(
       `SELECT COUNT(*) AS active FROM reservations
         WHERE professor_id = ? AND schedule_id IS NULL AND status IN ('reserved','in_use')
-          AND TIMESTAMP(reservation_date, time_out) > NOW()`,
+          AND TIMESTAMP(reservation_date, time_out) > NOW() FOR UPDATE`,
       [req.user.user_id]
     );
     if (active >= settings.maxActiveBookings) {
@@ -109,7 +113,7 @@ router.post("/", requireRole("Professor"), wrap(async (req, res) => {
     const [ownClash] = await conn.query(
       `SELECT rm.room_label, r.time_in, r.time_out FROM reservations r JOIN rooms rm ON rm.room_id = r.room_id
         WHERE r.professor_id = ? AND r.reservation_date = ? AND r.status IN ('reserved','in_use')
-          AND r.time_in < ? AND r.time_out > ? LIMIT 1`,
+          AND r.time_in < ? AND r.time_out > ? LIMIT 1 FOR UPDATE`,
       [req.user.user_id, date, toTime(outMin), toTime(inMin)]
     );
     if (ownClash.length) throw bad(`You already have Room ${ownClash[0].room_label} reserved during that time. Cancel it first, or choose another time.`);
@@ -129,7 +133,7 @@ router.post("/", requireRole("Professor"), wrap(async (req, res) => {
     const [clash] = await conn.query(
       `SELECT 1 FROM reservations
         WHERE room_id = ? AND reservation_date = ? AND status IN ('reserved','in_use')
-          AND time_in < ? AND time_out > ? LIMIT 1`,
+          AND time_in < ? AND time_out > ? LIMIT 1 FOR UPDATE`,
       [room.room_id, date, toTime(outMin), toTime(inMin)]
     );
     if (clash.length) throw bad("Someone already reserved part of that time.");

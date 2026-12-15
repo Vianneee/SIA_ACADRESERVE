@@ -154,6 +154,18 @@
     margin-top: 24px;
   }
 
+  .welcome__guest {
+    position: static;
+    display: block;
+    margin-top: 16px;
+    text-align: left;
+  }
+
+  .welcome__wake {
+    position: static;
+    margin-top: 10px;
+  }
+
   .welcome__continue {
     position: static;
     display: block;
@@ -199,6 +211,7 @@
 
   .login__back,
   .login__hint,
+  .login__demo[hidden] { display: none; }
   .login__demo {
     position: static;
     display: block;

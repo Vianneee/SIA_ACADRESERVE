@@ -191,3 +191,86 @@
 .photo[hidden] {
   display: none;
 }
+
+/* room settings under the admin room map */
+.roomedit {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border: 1.5px solid #DDE8FA;
+  border-radius: 14px;
+  background: #FFFFFF;
+}
+
+.roomedit[hidden] {
+  display: none;
+}
+
+.roomedit h3 {
+  margin: 0;
+  font-size: 16px;
+  color: var(--navy);
+}
+
+.roomedit__check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--navy);
+}
+
+.roomedit__check input {
+  margin-top: 3px;
+}
+
+.roomedit__check small {
+  display: block;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+/* admin reservation history */
+.history__filters {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.history__pager {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.history__pager span {
+  flex: 1;
+  text-align: center;
+}
+
+.history__pager .tab:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.history__status {
+  flex-shrink: 0;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: #E8EFFC;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--navy);
+  text-align: center;
+}
+
+.history__status--reserved { background: #DCE9FF; color: #1F5FD0; }
+.history__status--in_use { background: #FFF1C7; color: #8A6D12; }
+.history__status--completed { background: #DDF5E6; color: #1D7A45; }
+.history__status--expired { background: #EEE; color: #666; }
+.history__status--cancelled { background: #FDE2E2; color: #B02020; }

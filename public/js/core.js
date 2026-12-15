@@ -352,6 +352,17 @@ fillSharedLoginParts();
 
 function showScreen(screenName) {
   currentScreen = screenName;
+  if (screenName !== "map") {
+    guestMode = false;
+    // leaving the student view: drop the shareable #rooms link so a reload doesn't bring it back
+    if (location.hash === "#rooms") history.replaceState(history.state, "", location.pathname + location.search);
+  }
+  // remember the screen, so a reload brings the visitor back here (this tab only)
+  try {
+    sessionStorage.setItem("acadScreen", guestMode ? "guest" : screenName);
+  } catch (error) {
+    /* storage not available: a reload simply starts at the welcome screen */
+  }
   window.scrollTo(0, 0);
   document.querySelectorAll(".screen").forEach((screen) => {
     screen.classList.toggle("active", screen.id === `screen-${screenName}`);
@@ -429,7 +440,7 @@ function goTo(screenName) {
     return;
   }
 
-  const replace = (wasLoggedOut && nowLoggedIn) || screenName === "done";
+  const replace = (wasLoggedOut && nowLoggedIn && !guestMode) || screenName === "done";
   if (replace) {
     navStack[navIndex] = screenName;
   } else {
@@ -458,7 +469,7 @@ window.addEventListener("popstate", (event) => {
     history.go(1);
     return;
   }
-  if (!loggedIn && LOGIN_ONLY_SCREENS.includes(target)) target = "welcome";
+  if (!loggedIn && !guestMode && LOGIN_ONLY_SCREENS.includes(target)) target = "welcome";
   if (target === "reserve" && !selectedRoom) target = "map";
   if (target !== state.screen) {
     navStack[navIndex] = target;
@@ -480,5 +491,40 @@ document.addEventListener("click", (event) => {
   if (trigger) {
     event.preventDefault();
     goTo(trigger.dataset.goto);
+  }
+});
+
+
+/* ----------------------------------------------------------
+   Student view: the seat map without signing in (read only, no professor names)
+   ---------------------------------------------------------- */
+function enterGuest() {
+  guestMode = true;
+  userEmail = "";
+  profile = { name: "", initials: "", college: "" };
+  resetSession();
+  goTo("map");
+}
+
+window.addEventListener("load", () => {
+  const button = document.getElementById("welcome-guest");
+  if (button) button.addEventListener("click", enterGuest);
+
+  let saved = "";
+  try {
+    saved = sessionStorage.getItem("acadScreen") || "";
+  } catch (error) {
+    /* storage not available */
+  }
+  if (currentScreen === "welcome" && (location.hash === "#rooms" || saved === "guest")) {
+    try {
+      seatFloor = Number(sessionStorage.getItem("acadFloor")) || 1;
+    } catch (error) {
+      /* storage not available */
+    }
+    guestMode = true;
+    userEmail = "";
+    profile = { name: "", initials: "", college: "" };
+    goTo("map");
   }
 });

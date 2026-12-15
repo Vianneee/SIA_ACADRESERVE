@@ -32,8 +32,22 @@ function resetSession() {
 
 function renderSeatMap() {
   updateProfile();
-  document.getElementById("map-crumb").textContent =
-    `ACAD Building  ›  Floor ${seatFloor}  ›  Select a room`;
+  const screen = document.getElementById("screen-map");
+  screen.classList.toggle("is-guest", guestMode);
+  try {
+    sessionStorage.setItem("acadFloor", String(seatFloor));
+  } catch (error) {
+    /* storage not available */
+  }
+  document.getElementById("map-sub").innerHTML = guestMode
+    ? "Click a room to see when it is free.<br>Only faculty can reserve rooms."
+    : "Click a room to reserve it.<br>Click a reserved room to see who has it.";
+  document.getElementById("tip-text").textContent = guestMode
+    ? "Tell your professor which room is free. They can reserve it after signing in."
+    : "Reserved rooms open up again automatically when the class time ends.";
+  document.getElementById("map-crumb").textContent = guestMode
+    ? `ACAD Building  ›  Floor ${seatFloor}  ›  Room availability`
+    : `ACAD Building  ›  Floor ${seatFloor}  ›  Select a room`;
   document.getElementById("map-title").textContent = `Floor ${seatFloor} · Seat map`;
   document.getElementById("courtyard-floor").textContent = `FLOOR ${seatFloor}`;
   document.getElementById("courtyard-count").textContent = `${FLOOR_ROOMS[seatFloor].length} classrooms`;
@@ -137,7 +151,7 @@ document.getElementById("view-now").addEventListener("click", () => {
 function renderSelectionPanel() {
   const panel = document.getElementById("selection-panel");
 
-  if (selectedRoom === null || getFloor(selectedRoom) !== seatFloor) {
+  if (guestMode || selectedRoom === null || getFloor(selectedRoom) !== seatFloor) {
     panel.hidden = true;
     panel.innerHTML = "";
     return;
@@ -175,7 +189,7 @@ function renderFloorStatus() {
     ${row("reserved", "reserved")}
     ${row("inuse", "in use")}
     ${row("occupied", "occupied (class schedule)")}
-    ${row("course", "locked for you (restricted)")}
+    ${row("course", guestMode ? "restricted rooms" : "locked for you (restricted)")}
     <div class="status__bar status__bar--low"><i style="width:${(taken / rooms.length) * 206}px"></i></div>`;
 }
 
@@ -196,8 +210,36 @@ function reminderChipText(slot) {
   return `Check in within ${formatCountdown(graceDeadline(slot) - now)}`;
 }
 
+// For students: the free rooms of this floor at the viewed time, with how long each stays free.
+function freeUntilText(room, at) {
+  const next = slots.filter((s) => s.room === room && s.start > at).sort((a, b) => a.start - b.start)[0];
+  return next ? `free until ${clockText(next.start)}` : "free all day";
+}
+
+function renderGuestFreeList(box) {
+  const at = viewTime();
+  const free = FLOOR_ROOMS[seatFloor].filter((room) => !isReserved(room, at));
+  const shown = free.slice(0, 7);
+  box.hidden = false;
+  box.classList.add("reminder--guest");
+  box.innerHTML = `
+    <p class="reminder__label"><i></i>FREE ON FLOOR ${seatFloor}</p>
+    <h3>${free.length} room${free.length === 1 ? "" : "s"}</h3>
+    <p class="reminder__when">${viewAt === null ? "Right now" : dayLabel(at) + ", " + clockText(at)}</p>
+    <hr>
+    <ul class="free-list">
+      ${shown.map((room) => `<li><b>Room ${roomLabel(room)}</b><span>${freeUntilText(room, at)}</span></li>`).join("") || "<li><span>No free room at this time.</span></li>"}
+    </ul>
+    ${free.length > shown.length ? `<span class="reminder__note">+${free.length - shown.length} more on the map</span>` : ""}`;
+}
+
 function renderReminder() {
   const box = document.getElementById("reminder");
+  box.classList.remove("reminder--guest");
+  if (guestMode) {
+    renderGuestFreeList(box);
+    return;
+  }
   const mine = todaySlots();
   const nowTs = Date.now();
   const nextOnly = mine.length ? null : ownSlots()[0] || null;
@@ -260,13 +302,15 @@ function showPopup(room, event, card = document.getElementById("map-card"), popu
 
   popupRoom = room;
 
-  if (!slotAt(room, viewTime()) && !ownTodaySlot(room) && !canUseRoom(room)) {
+  if (guestMode) {
+    popup.innerHTML = guestPopupHtml(room);
+  } else if (!slotAt(room, viewTime()) && !ownTodaySlot(room) && !canUseRoom(room)) {
     const info = COURSE_ROOMS[room];
     popup.innerHTML = `
-      <small>ROOM ${roomLabel(room)} · ${info.locked ? "LOCKED" : "RESTRICTED ROOM"}</small>
-      <strong>${info.details || "Restricted room"}</strong>
-      <span>Floor ${getFloor(room)}${info.locked ? "" : " · " + info.course}</span>
-      <em class="popup__note popup__note--locked">${info.locked ? "This room is locked and can't be reserved." : `Only ${info.course} faculty can reserve this room.`}</em>`;
+      <small>ROOM ${roomLabel(room)} · ${info.closed ? "CLOSED" : info.locked ? "LOCKED" : "RESTRICTED ROOM"}</small>
+      <strong>${info.details || (info.closed ? "Closed room" : "Restricted room")}</strong>
+      <span>Floor ${getFloor(room)}${info.locked || info.closed ? "" : " · " + info.course}</span>
+      <em class="popup__note popup__note--locked">${info.closed ? "This room is closed by the admin and can't be reserved right now." : info.locked ? "This room is locked and can't be reserved." : `Only ${info.course} faculty can reserve this room.`}</em>`;
   } else {
     const slot = slotAt(room, viewTime()) || ownTodaySlot(room);
     const mine = isMine(slot);
@@ -321,6 +365,38 @@ function showPopup(room, event, card = document.getElementById("map-card"), popu
   popup.style.top = y + "px";
 }
 
+function guestPopupHtml(room) {
+  const at = viewTime();
+  const slot = slotAt(room, at);
+  const info = COURSE_ROOMS[room];
+  if (!slot && info && !canUseRoom(room)) {
+    return `
+      <small>ROOM ${roomLabel(room)} · ${info.closed ? "CLOSED" : info.locked ? "LOCKED" : "RESTRICTED ROOM"}</small>
+      <strong>${info.details || (info.closed ? "Closed room" : "Restricted room")}</strong>
+      <span>Floor ${getFloor(room)}${info.locked || info.closed ? "" : " · " + info.course}</span>
+      <em class="popup__note popup__note--locked">${info.closed ? "This room is closed by the admin." : info.locked ? "This room is locked." : `Only ${info.course} faculty can reserve this room.`}</em>`;
+  }
+  if (!slot) {
+    const next = slots.filter((s) => s.room === room && s.start > at).sort((a, b) => a.start - b.start)[0];
+    return `
+      <small>ROOM ${roomLabel(room)} · FREE</small>
+      ${roomName(room) ? `<span class="popup__course">${roomName(room)}</span>` : ""}
+      <strong>${next ? "Free until " + clockText(next.start) : "Free for the rest of the day"}</strong>
+      <span>Floor ${getFloor(room)}</span>
+      <em class="popup__note">Suggest it to your professor, who can reserve it.</em>`;
+  }
+  const day = slotsOn(room, dateKey(at))
+    .map((s) => `<span class="popup__slot${s === slot ? " popup__slot--now" : ""}"><span>${formatRange(s.start, s.end)}</span></span>`)
+    .join("");
+  return `
+    <small>ROOM ${roomLabel(room)} · ${roomStatus(room).label.toUpperCase()}</small>
+    <strong>${slot.subject}</strong>
+    <span class="popup__course">${classLine(slot)}</span>
+    <span class="popup__time">${formatRange(slot.start, slot.end)}</span>
+    <em class="popup__note">Free again at ${clockText(slot.end)}</em>
+    ${day}`;
+}
+
 function hidePopup() {
   popupRoom = null;
   document.querySelectorAll(".popup").forEach((popup) => {
@@ -329,7 +405,7 @@ function hidePopup() {
 }
 
 function handleRoomClick(room, event) {
-  if (isReserved(room)) {
+  if (guestMode || isReserved(room)) {
     selectedRoom = null;
     renderSeatMap();
     showPopup(room, event);

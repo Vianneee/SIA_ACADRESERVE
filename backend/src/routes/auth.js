@@ -128,8 +128,9 @@ router.post("/login", wrap(async (req, res) => {
 router.post("/forgot", wrap(async (req, res) => {
   const email = cleanEmail(req.body.email);
   const [user] = await query("SELECT user_id, email FROM users WHERE email = ? AND password_hash IS NOT NULL", [email]);
-  if (user) await sendPin(user, "password_reset");
-  res.json({ ok: true, message: "If that email has an account, a PIN was sent." });   // same answer either way
+  if (!user) throw new HttpError(404, "No account found for this email. Please register first.");
+  await sendPin(user, "password_reset");
+  res.json({ ok: true, message: "A PIN was sent to your email." });
 }));
 
 router.post("/logout", (req, res) => {
