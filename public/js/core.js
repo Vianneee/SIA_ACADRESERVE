@@ -517,8 +517,16 @@ window.addEventListener("load", () => {
     /* storage not available */
   }
   // The faculty login has its own address that only faculty know; students never see a link to it.
+  // On that address the welcome page offers "Get started" (faculty sign in) instead of the student button.
   if (currentScreen === "welcome" && (location.pathname === "/prof-login" || location.hash === "#prof-login")) {
-    goTo("login");
+    const start = document.getElementById("welcome-start");
+    if (start) {
+      start.hidden = false;
+      start.addEventListener("click", () => goTo("login"));
+      if (button) button.hidden = true;
+    } else {
+      goTo("login");
+    }
     return;
   }
   if (currentScreen === "welcome" && (location.hash === "#rooms" || saved === "guest")) {

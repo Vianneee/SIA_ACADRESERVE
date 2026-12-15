@@ -186,9 +186,7 @@ API.restoreSession = async function () {
         await liveSignIn(true, target);
         return;
       }
-      API.pendingUser = user;
-      document.getElementById("welcome-continue-name").textContent = profileFor(user).name;
-      document.getElementById("welcome-continue").hidden = false;
+      // nothing to go back to: stay on the welcome screen (there is no "Continue as" button any more)
     }
   } catch (error) {
     /* not logged in (or the session ended): stay on the welcome screen */

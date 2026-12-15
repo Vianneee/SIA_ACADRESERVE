@@ -180,3 +180,4 @@
 .welcome__wake[hidden] {
   display: none;
 }
+.welcome__start[hidden] { display: none; }
