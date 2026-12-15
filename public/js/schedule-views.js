@@ -204,6 +204,8 @@ async function fillRoomEdit(room) {
   document.getElementById("re-open").checked = Boolean(config.is_active);
   document.getElementById("re-college").value = config.college_code || "";
   document.getElementById("re-restricted").checked = Boolean(config.restricted);
+  // the card sits below the map, so bring it into view after a room is clicked
+  box.scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
 
 document.getElementById("re-save").addEventListener("click", async () => {
