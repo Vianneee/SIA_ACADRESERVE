@@ -37,6 +37,11 @@ app.use("/api", require("./routes/admin"));
 app.use("/api", (req, res) => res.status(404).json({ error: "Not found." }));
 
 // The website itself (the public folder).
+// The faculty (professor and admin) login lives at its own address, which is not linked from any public page.
+app.get("/prof-login", (req, res) => {
+  res.set("X-Robots-Tag", "noindex, nofollow");
+  res.sendFile(path.join(__dirname, "..", "..", "public", "index.html"));
+});
 app.use(express.static(path.join(__dirname, "..", "..", "public")));
 
 app.use((err, req, res, next) => {

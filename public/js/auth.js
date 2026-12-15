@@ -119,6 +119,9 @@ function setAuthMode(mode) {
   document.getElementById("auth-text").textContent = AUTH_TEXT[mode].text;
   document.getElementById("auth-switch").textContent = AUTH_TEXT[mode].switchLabel;
   document.getElementById("auth-forgot").hidden = mode !== "signin";
+  // Reached from a room's QR code: faculty can sign in, but nobody can create an account from here.
+  const fromQr = scannedRoom !== null && location.pathname !== "/prof-login" && location.hash !== "#prof-login";
+  document.getElementById("auth-switch").hidden = fromQr && mode === "signin";
   document.getElementById("email-error").textContent = "";
   document.getElementById("password-input").value = "";
 }

@@ -6,7 +6,7 @@ released automatically. An administrator uploads each college's semester schedul
 are blocked in advance.
 
 SIA101 (System Integration and Application) mini capstone, BSIT 3-E, University of Eastern Philippines.
-Group: Arce, Calvo, Cosino and Orsolino.
+Group: Arce, Calvo, Cosino, Orsolino and Vivs.
 
 **Live demo:** https://acad-reserve.onrender.com
 (Free hosting: the first visit after a quiet period can take about a minute to wake up.)
@@ -101,6 +101,10 @@ render.yaml                  Render deployment settings
 
 While `SMTP_HOST` is empty, PINs and emails are printed in the terminal instead of being sent.
 
+### Faculty login address
+
+Students only see the public room view (`/`, or `/#rooms`). Professors and admins sign in at `/prof-login` (for example `https://acad-reserve.onrender.com/prof-login`). No public page links to it, and it is marked `noindex`. When the site is opened as a plain file (offline demo), use `index.html#prof-login` instead.
+
 ### Demo accounts
 
 All use the password `demo12345`.
@@ -163,5 +167,4 @@ uptime monitor on `/api/health` to keep the free service awake.
 
 ## Never commit
 
-`.env` files (database password, JWT secret, email password), `node_modules/` and `logs/`. They are already
-in `.gitignore`.
+`.env` files (database password, JWT secret, email password), `node_modules/` and `logs/`. They are already in `.gitignore`.

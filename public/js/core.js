@@ -516,6 +516,11 @@ window.addEventListener("load", () => {
   } catch (error) {
     /* storage not available */
   }
+  // The faculty login has its own address that only faculty know; students never see a link to it.
+  if (currentScreen === "welcome" && (location.pathname === "/prof-login" || location.hash === "#prof-login")) {
+    goTo("login");
+    return;
+  }
   if (currentScreen === "welcome" && (location.hash === "#rooms" || saved === "guest")) {
     try {
       seatFloor = Number(sessionStorage.getItem("acadFloor")) || 1;
