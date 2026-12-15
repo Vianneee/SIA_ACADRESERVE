@@ -205,7 +205,14 @@ async function fillRoomEdit(room) {
   document.getElementById("re-college").value = config.college_code || "";
   document.getElementById("re-restricted").checked = Boolean(config.restricted);
   // the card sits below the map, so bring it into view after a room is clicked
-  box.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  // scroll only the map pane (never the clipped panel around it, which the user cannot scroll back)
+  const pane = document.getElementById("admin-tab-map");
+  pane.style.minHeight = "0";
+  pane.style.overflowY = "auto";
+  const panel = pane.parentElement;
+  if (panel) panel.scrollTop = 0;
+  const target = box.offsetTop + box.offsetHeight - pane.clientHeight + 16;
+  pane.scrollTo({ top: Math.max(0, target), behavior: "smooth" });
 }
 
 document.getElementById("re-save").addEventListener("click", async () => {
