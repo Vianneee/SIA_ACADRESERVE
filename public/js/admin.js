@@ -349,11 +349,11 @@ function showUploadResult(created, entries, problems, skipped, overridden = []) 
 
   box.hidden = false;
   box.className = "result" + (issues.length ? " result--warn" : "");
-  box.innerHTML = `<strong>${entries} class${entries === 1 ? "" : "es"} added · ${created} reservations made</strong>` +
+  box.innerHTML = `<strong>${entries} class${entries === 1 ? "" : "es"} added to the weekly schedule</strong>` +
     (issues.length
       ? `Skipped ${issues.length}:<ul>${issues.slice(0, 6).map((text) => `<li>${text}</li>`).join("")}</ul>` +
         (issues.length > 6 ? `and ${issues.length - 6} more.` : "")
-      : "Every room is now reserved for the professors' schedules.") +
+      : "Each room is now held for these classes every week of the semester.") +
     (overridden.length
       ? `<br><br>${overridden.length} reservation${overridden.length === 1 ? "" : "s"} made by hand ${overridden.length === 1 ? "was" : "were"} cancelled because the admin's class comes first:<ul>${overridden.slice(0, 4).map((text) => `<li>${text}</li>`).join("")}</ul>`
       : "");
@@ -477,7 +477,8 @@ async function uploadSchedule() {
       const data = {
         email: col(row, "professor_email") || (professor && professor.email),
         name: col(row, "professor_name") || (professor && professor.name),
-        subject: col(row, "subject"), course: col(row, "course"),
+        subject: col(row, "subject_code") ? joinSubject(col(row, "subject"), col(row, "subject_code").toUpperCase()) : col(row, "subject"),
+        subjectCode: col(row, "subject_code").toUpperCase(), course: col(row, "course"),
         year: col(row, "year"), section: col(row, "section"),
         room: col(row, "room"), day,
         timeIn, timeOut,
@@ -601,12 +602,12 @@ function addOneClass() {
 
 function downloadSampleCsv() {
   const csv = [
-    "professor_email,professor_name,subject,course,year,section,room,day,time_in,time_out",
-    "arcerowecker@gmail.com,Prof. Arcerowecker,Calculus II,BSIT,1st Year,A,205,Monday,08:00,09:30",
-    "arcerowecker@gmail.com,Prof. Arcerowecker,Programming 1,BSIT,1st Year,A,108,Wednesday,10:00,11:30",
-    "arcerowecker@gmail.com,Prof. Arcerowecker,Networking 2,BSIT,3rd Year,B,205,MW,2:00PM,3:00PM",
-    "prof.cruz@university.edu,Prof. Cruz,Mobile Development,BSIT,3rd Year,A,306,TTh,1:00PM,2:30PM",
-    "prof.cruz@university.edu,Prof. Cruz,Technical Writing,BSIT,2nd Year,B,305,Tuesday,13:00,14:30"
+    "professor_email,professor_name,subject,subject_code,course,year,section,room,day,time_in,time_out",
+    "arcerowecker@gmail.com,Prof. Arcerowecker,Introduction to Computing,IT 101,BSIT,1st Year,A,205,Monday,08:00,09:30",
+    "arcerowecker@gmail.com,Prof. Arcerowecker,Fundamentals of Programming (Computer Programming 1),IT 102,BSIT,1st Year,A,108,Wednesday,10:00,11:30",
+    "arcerowecker@gmail.com,Prof. Arcerowecker,Networking 2,IT 111,BSIT,3rd Year,B,205,MW,2:00PM,3:00PM",
+    "prof.cruz@university.edu,Prof. Cruz,Web Systems and Technologies,IT 112,BSIT,3rd Year,A,306,TTh,1:00PM,2:30PM",
+    "prof.cruz@university.edu,Prof. Cruz,Purposive Communication,GE 5,BSIT,2nd Year,B,305,Tuesday,13:00,14:30"
   ].join("\n");
   const link = document.createElement("a");
 

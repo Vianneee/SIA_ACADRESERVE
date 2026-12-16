@@ -465,7 +465,7 @@ setInterval(() => {
       changed = true;
       rememberReleased(slot);
       if (isMine(slot)) {
-        showToast(`Room ${roomLabel(slot.room)} was released: no check-in within ${CHECK_IN_GRACE_MINUTES} minutes of the start time.`);
+        showToast(`Room ${roomLabel(slot.room)} was released: no check-in within ${CHECK_IN_LATE_MINUTES} minutes after the start time.`);
       }
       return false;
     }

@@ -622,7 +622,7 @@ function renderConfirmed() {
   document.getElementById("ticket-title").textContent = `Room ${roomLabel(room)} is yours`;
   document.getElementById("ticket-release").textContent = clockText(r.end);
   document.getElementById("ticket-release-text").textContent =
-    `Tap "On class" within ${CHECK_IN_GRACE_MINUTES} minutes of your start time, or Room ${roomLabel(room)} is released. It reopens automatically at your time out.`;
+    `Tap "On class" from ${CHECK_IN_GRACE_MINUTES} minutes before until ${CHECK_IN_LATE_MINUTES} minutes after your start time, or Room ${roomLabel(room)} is released. It reopens automatically at your time out.`;
   document.getElementById("ticket-barcode").innerHTML =
     buildBarcodeHtml([3, 1, 4, 2, 1, 3, 2, 4, 1, 2, 3, 1, 4, 2, 1, 3, 2, 1, 3, 2]);
 
