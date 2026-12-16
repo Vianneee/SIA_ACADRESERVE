@@ -9,7 +9,8 @@
     "create-admin": "node tools/create-admin.js",
     "seed-demo": "node tools/seed-demo.js",
     "test": "node --test tests/system.test.js",
-    "bench": "node tools/bench.js"
+    "bench": "node tools/bench.js",
+    "test:race": "node tools/race-test.js"
   },
   "engines": {
     "node": ">=18"

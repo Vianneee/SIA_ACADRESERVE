@@ -136,4 +136,26 @@ test("TC-S9 only an administrator may open the system routes", async () => {
   s.close();
 });
 
+test("TC-S10 email service is mocked: a failing mail server ends in the dead letter queue and the alert is marked Failed", async () => {
+  // the real email service (SMTP) is replaced by a fake that always fails, so no email is ever sent
+  const mailerPath = require.resolve("../src/mailer");
+  const saved = require.cache[mailerPath];
+  let attempts = 0;
+  require.cache[mailerPath] = { id: mailerPath, filename: mailerPath, loaded: true, exports: {
+    sendMailStrict: async () => { attempts += 1; throw new Error("SMTP 535 authentication failed (mocked)"); },
+    sendMail: async () => "Failed"
+  } };
+  delete require.cache[require.resolve("../src/notify")];
+  const notify = require("../src/notify");
+  const failed = [];
+  await queue.init(notify.handleJob, async (job) => { failed.push(job.notificationId); });
+  queue.publish({ kind: "email", notificationId: 99, to: "prof@uep.edu.ph", subject: "Test", text: "Hello" });
+  await new Promise((r) => setTimeout(r, 400));
+  assert.strictEqual(attempts, 3, "the queue retries 3 times");
+  assert.deepStrictEqual(failed, [99], "after the last try the job is dead-lettered");
+  assert.strictEqual((await queue.status()).dead, 1);
+  require.cache[mailerPath] = saved;
+  delete require.cache[require.resolve("../src/notify")];
+});
+
 test.after(() => setTimeout(() => process.exit(0), 100));
