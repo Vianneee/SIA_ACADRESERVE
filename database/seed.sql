@@ -25,7 +25,49 @@ INSERT INTO courses (college_id, course_code, course_name) VALUES
   ((SELECT college_id FROM colleges WHERE college_code = 'COED'), 'BSED', 'BS Education'),
   ((SELECT college_id FROM colleges WHERE college_code = 'CBA'), 'BSA', 'BS Accountancy'),
   ((SELECT college_id FROM colleges WHERE college_code = 'CBA'), 'BSBA', 'BS Business Administration'),
-  ((SELECT college_id FROM colleges WHERE college_code = 'CE'), 'BSEE', 'BS Electrical Engineering');
+  ((SELECT college_id FROM colleges WHERE college_code = 'CE'), 'BSEE', 'BS Electrical Engineering'),
+  ((SELECT college_id FROM colleges WHERE college_code = 'CAFNR'), 'BSABM', 'BS Agribusiness'),
+  ((SELECT college_id FROM colleges WHERE college_code = 'CAFNR'), 'BSAED', 'BS Agricultural Education'),
+  ((SELECT college_id FROM colleges WHERE college_code = 'CAFNR'), 'BSAgri', 'BS Agriculture'),
+  ((SELECT college_id FROM colleges WHERE college_code = 'CAFNR'), 'BSFi', 'BS Fisheries'),
+  ((SELECT college_id FROM colleges WHERE college_code = 'CAFNR'), 'BSF', 'BS Forestry'),
+  ((SELECT college_id FROM colleges WHERE college_code = 'CAC'), 'BAELS', 'BA English Language Studies'),
+  ((SELECT college_id FROM colleges WHERE college_code = 'CAC'), 'ABLit', 'AB Literature'),
+  ((SELECT college_id FROM colleges WHERE college_code = 'CAC'), 'ABPolSci', 'AB Political Science'),
+  ((SELECT college_id FROM colleges WHERE college_code = 'CAC'), 'ABPA', 'AB Public Administration'),
+  ((SELECT college_id FROM colleges WHERE college_code = 'CAC'), 'ABSoc', 'AB Sociology'),
+  ((SELECT college_id FROM colleges WHERE college_code = 'CAC'), 'BSCD', 'BS Community Development'),
+  ((SELECT college_id FROM colleges WHERE college_code = 'CAC'), 'BSDevCom', 'BS Development Communication'),
+  ((SELECT college_id FROM colleges WHERE college_code = 'CBA'), 'BSEntrep', 'BS Entrepreneurship'),
+  ((SELECT college_id FROM colleges WHERE college_code = 'CBA'), 'BSHM', 'BS Hospitality Management'),
+  ((SELECT college_id FROM colleges WHERE college_code = 'CBA'), 'BSBAEcon', 'BSBA Economics'),
+  ((SELECT college_id FROM colleges WHERE college_code = 'CBA'), 'BSBACoop', 'BSBA Cooperatives'),
+  ((SELECT college_id FROM colleges WHERE college_code = 'CBA'), 'BSBAHRM', 'BSBA Human Resource Management'),
+  ((SELECT college_id FROM colleges WHERE college_code = 'CBA'), 'BSBAMktg', 'BSBA Marketing'),
+  ((SELECT college_id FROM colleges WHERE college_code = 'CCJ'), 'BSCrim', 'BS Criminology'),
+  ((SELECT college_id FROM colleges WHERE college_code = 'COED'), 'BEED', 'BS Elementary Education'),
+  ((SELECT college_id FROM colleges WHERE college_code = 'COED'), 'BSPEd', 'BS Physical Education'),
+  ((SELECT college_id FROM colleges WHERE college_code = 'COED'), 'BTLED', 'BS Technology and Livelihood Education'),
+  ((SELECT college_id FROM colleges WHERE college_code = 'COED'), 'BSEdEng', 'BSEd English'),
+  ((SELECT college_id FROM colleges WHERE college_code = 'COED'), 'BSEdFil', 'BSEd Filipino'),
+  ((SELECT college_id FROM colleges WHERE college_code = 'COED'), 'BSEdMath', 'BSEd Mathematics'),
+  ((SELECT college_id FROM colleges WHERE college_code = 'COED'), 'BSEdSci', 'BSEd Science'),
+  ((SELECT college_id FROM colleges WHERE college_code = 'COED'), 'BSEdSS', 'BSEd Social Studies'),
+  ((SELECT college_id FROM colleges WHERE college_code = 'COED'), 'BSEdVE', 'BSEd Values Education'),
+  ((SELECT college_id FROM colleges WHERE college_code = 'CE'), 'BSABE', 'BS Agricultural and Biosystems Engineering'),
+  ((SELECT college_id FROM colleges WHERE college_code = 'CE'), 'BSCE', 'BS Civil Engineering'),
+  ((SELECT college_id FROM colleges WHERE college_code = 'CE'), 'BSME', 'BS Mechanical Engineering'),
+  ((SELECT college_id FROM colleges WHERE college_code = 'CE'), 'BSETAuto', 'BS Engineering Technology (Automotive)'),
+  ((SELECT college_id FROM colleges WHERE college_code = 'CE'), 'BSETElec', 'BS Engineering Technology (Electrical)'),
+  ((SELECT college_id FROM colleges WHERE college_code = 'CL'), 'JD', 'Juris Doctor'),
+  ((SELECT college_id FROM colleges WHERE college_code = 'CM'), 'MD', 'Doctor of Medicine'),
+  ((SELECT college_id FROM colleges WHERE college_code = 'CNAHS'), 'BSRT', 'BS Radiologic Technology'),
+  ((SELECT college_id FROM colleges WHERE college_code = 'CS'), 'BSBio', 'BS Biology'),
+  ((SELECT college_id FROM colleges WHERE college_code = 'CS'), 'BSES', 'BS Environmental Studies'),
+  ((SELECT college_id FROM colleges WHERE college_code = 'CS'), 'BSMarBio', 'BS Marine Biology'),
+  ((SELECT college_id FROM colleges WHERE college_code = 'CS'), 'BSMath', 'BS Mathematics'),
+  ((SELECT college_id FROM colleges WHERE college_code = 'CVM'), 'DVM', 'Doctor of Veterinary Medicine'),
+  ((SELECT college_id FROM colleges WHERE college_code = 'CVM'), 'BSMeatTech', 'BS Meat Technology');
 
 -- The 64 classrooms the system manages: floor 1 = 18, floor 2 = 22, floor 3 = 24. (The Dean's Office and Faculty Room on floor 2 are not reservable, so they are not rooms.)
 -- qr_link is what each door QR code opens (the site address is added in front when printing).
@@ -103,7 +145,8 @@ INSERT INTO rooms (room_number, room_label, qr_link, floor_no, college_id, restr
 INSERT INTO settings (setting_key, setting_value) VALUES
   ('max_active_bookings',   '4'),     -- most hand-made reservations one professor can hold
   ('max_hours',             '3'),     -- longest single reservation
-  ('check_in_grace_minutes','15'),    -- no-show release time
+  ('check_in_grace_minutes','15'),    -- check-in opens this many minutes before the start
+  ('check_in_late_minutes','5'),      -- a professor may be this late; then the room is released
   ('slot_minutes',          '30'),    -- booking step
   ('day_start',             '07:00'),
   ('day_end',               '19:00');
